@@ -1,0 +1,342 @@
+{% extends 'userside/base.html' %}
+{% load static %}
+
+{% block title %}Events & Gallery - MasterCafe{% endblock %}
+
+{% block body_class %}events-page{% endblock %}
+
+{% block content %}
+
+<!-- Events Section -->
+<section id="events" class="events section" style="margin-top: 80px;">
+
+  <img class="slider-bg" src="{% static 'userside/img/events-bg.jpg' %}" alt="" data-aos="fade-in">
+
+  <div class="container">
+
+    <div class="section-title" data-aos="fade-up">
+      <h2>Events</h2>
+      <p>Organize Your Events</p>
+    </div>
+
+    <div class="swiper init-swiper" data-aos="fade-up" data-aos-delay="100">
+      <script type="application/json" class="swiper-config">
+        {
+          "loop": true,
+          "speed": 600,
+          "autoplay": {
+            "delay": 5000
+          },
+          "slidesPerView": "auto",
+          "pagination": {
+            "el": ".swiper-pagination",
+            "type": "bullets",
+            "clickable": true
+          }
+        }
+      </script>
+      <div class="swiper-wrapper">
+
+        
+
+
+        <div class="swiper-slide">
+          <div class="row gy-4 event-item">
+            <div class="col-lg-6">
+              <img src="{% static 'userside/img/events-slider/cutomparties.jpeg' %}" class="img-fluid" alt="">
+            </div>
+            <div class="col-lg-6 pt-4 pt-lg-0 content">
+              <h3>Custom Parties</h3>
+            
+              <p class="fst-italic">
+              Celebrate your special moments in style with our custom party planning services. Whether it's an engagement, birthday, or anniversary, we offer personalized decorations, designs, and themes to match your vision.
+              </p>
+              <ul>
+                <li><i class="bi bi-check2-circle"></i> <span>Elegant Decor: From modern backdrops to floral arrangements, our team ensures every detail reflects your unique style.</span></li>
+                <li><i class="bi bi-check2-circle"></i> <span>Personalized Themes: Choose a theme or let us create one tailored just for you.</span></li>
+                <li><i class="bi bi-check2-circle"></i> <span>Unforgettable Experiences: We take care of everything, so you can enjoy every moment of your event.</span></li>
+              </ul>
+              <p>
+                  Get in touch today to start planning your dream celebration!
+              </p>
+            </div>
+          </div>
+        </div>
+      
+        
+        <div class="swiper-slide">
+          <div class="row gy-4 event-item">
+            <div class="col-lg-6">
+              <img src="{% static 'userside/img/events-slider/privateparties.jpeg' %}" class="img-fluid" alt="">
+            </div>
+            <div class="col-lg-6 pt-4 pt-lg-0 content">
+              <h3>Private Parties</h3>
+           
+              <p class="fst-italic">
+                Host an exclusive event that your guests will remember with our tailored private party services. Whether it’s a corporate gathering, anniversary, or casual get-together, we take care of every detail.
+              </p>
+              <ul>
+                <li><i class="bi bi-check2-circle"></i> <span>Exclusive Venues & Ambience: We create the perfect atmosphere, from cozy to luxurious settings.</span></li>
+                <li><i class="bi bi-check2-circle"></i> <span>Personalized Touches: Tailored decor, food, and entertainment to match your style and preferences.</span></li>
+                <li><i class="bi bi-check2-circle"></i> <span>Stress-Free Planning: Let us handle all the logistics so you can focus on enjoying the event.</span></li>
+              </ul>
+              <p>
+                Reach out now to plan your next private event with us!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="swiper-slide">
+          <div class="row gy-4 event-item">
+            <div class="col-lg-6">
+              <img src="{% static 'userside/img/events-slider/birthday.jpeg' %}" class="img-fluid" alt="">
+            </div>
+            <div class="col-lg-6 pt-4 pt-lg-0 content">
+              <h3>Birthday Parties</h3>
+           
+              <p class="fst-italic">
+                Make your birthday unforgettable with our expert party planning services! From intimate gatherings to large celebrations, we create personalized experiences that will leave you and your guests amazed.
+              </p>
+              <ul>
+                <li><i class="bi bi-check2-circle"></i> <span>Custom Themes: Whether it’s a milestone birthday or a fun celebration, we bring your theme to life.</span></li>
+                <li><i class="bi bi-check2-circle"></i> <span>Creative Decor: Unique decorations and personalized touches to make your party stand out.</span></li>
+                <li><i class="bi bi-check2-circle"></i> <span>Fun & Memorable Activities: We offer engaging entertainment options for all ages.</span></li>
+              </ul>
+              <p>
+                Contact us today to start planning your perfect birthday party!
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="swiper-pagination"></div>
+    </div>
+
+  </div>
+
+</section><!-- /Events Section -->
+
+<!-- Event Request Form Section -->
+<section id="event-request" class="book-a-table section">
+
+  <div class="container section-title" data-aos="fade-up">
+    <h2>Request an Event</h2>
+    <p>Plan Your Special Occasion</p>
+  </div>
+
+  <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+    <!-- Success/Error Messages -->
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <form action="{% url 'events' %}" method="post" class="django-form">
+      {% csrf_token %}
+      
+      <div class="row gy-4">
+        <div class="col-lg-4 col-md-6">
+          <input type="{{ form.name.field.widget.input_type }}" 
+                 name="{{ form.name.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.name.field.widget.attrs.placeholder }}"
+                 {% if form.name.field.required %}required{% endif %}>
+          {% if form.name.errors %}
+            <div class="text-danger">{{ form.name.errors }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="col-lg-4 col-md-6">
+          <input type="{{ form.email.field.widget.input_type }}" 
+                 name="{{ form.email.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.email.field.widget.attrs.placeholder }}"
+                 {% if form.email.field.required %}required{% endif %}>
+          {% if form.email.errors %}
+            <div class="text-danger">{{ form.email.errors }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="col-lg-4 col-md-6">
+          <input type="{{ form.phone.field.widget.input_type }}" 
+                 name="{{ form.phone.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.phone.field.widget.attrs.placeholder }}"
+                 {% if form.phone.field.required %}required{% endif %}>
+          {% if form.phone.errors %}
+            <div class="text-danger">{{ form.phone.errors }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="col-lg-4 col-md-6">
+          <input type="{{ form.date.field.widget.input_type }}" 
+                 name="{{ form.date.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.date.field.widget.attrs.placeholder }}"
+                 {% if form.date.field.required %}required{% endif %}>
+          {% if form.date.errors %}
+            <div class="text-danger">{{ form.date.errors }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="col-lg-4 col-md-6">
+          <input type="{{ form.time.field.widget.input_type }}" 
+                 name="{{ form.time.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.time.field.widget.attrs.placeholder }}"
+                 {% if form.time.field.required %}required{% endif %}>
+          {% if form.time.errors %}
+            <div class="text-danger">{{ form.time.errors }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="col-lg-4 col-md-6">
+          <select name="{{ form.event_type.name }}" 
+                  class="form-control"
+                  {% if form.event_type.field.required %}required{% endif %}>
+            <option value="">{{ form.event_type.field.widget.attrs.placeholder|default:"Event Type" }}</option>
+            {% for value, label in form.event_type.field.choices %}
+              {% if value %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          {% if form.event_type.errors %}
+            <div class="text-danger">{{ form.event_type.errors }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="col-lg-12">
+          <input type="{{ form.number_of_people.field.widget.input_type }}" 
+                 name="{{ form.number_of_people.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.number_of_people.field.widget.attrs.placeholder }}"
+                 {% if form.number_of_people.field.required %}required{% endif %}>
+          {% if form.number_of_people.errors %}
+            <div class="text-danger">{{ form.number_of_people.errors }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="form-group mt-3">
+        <textarea name="{{ form.message.name }}" 
+                  class="form-control" 
+                  rows="{{ form.message.field.widget.attrs.rows }}"
+                  placeholder="{{ form.message.field.widget.attrs.placeholder }}"></textarea>
+        {% if form.message.errors %}
+          <div class="text-danger">{{ form.message.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="text-center mt-3">
+        <button type="submit" class="btn-submit">Submit Request</button>
+      </div>
+    </form>
+
+  </div>
+
+</section><!-- /Event Request Form Section -->
+
+<!-- Gallery Section -->
+<section id="gallery" class="gallery section">
+
+  <div class="container section-title" data-aos="fade-up">
+    <h2>Gallery</h2>
+    <p>Some photos from Our Restaurant</p>
+  </div>
+
+  <div class="container-fluid" data-aos="fade-up" data-aos-delay="100">
+
+    <div class="row g-0">
+
+      {% if gallery_images %}
+        {% for image in gallery_images %}
+        <div class="col-lg-3 col-md-4">
+          <div class="gallery-item">
+            <a href="{{ image.image.url }}" class="glightbox" data-gallery="images-gallery">
+              <img src="{{ image.image.url }}" alt="{{ image.title }}" class="img-fluid">
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <!-- Fallback static images if no images in database -->
+        <div class="col-lg-3 col-md-4">
+          <div class="gallery-item">
+            <a href="{% static 'userside/img/gallery/gallery-1.jpg' %}" class="glightbox" data-gallery="images-gallery">
+              <img src="{% static 'userside/img/gallery/gallery-1.jpg' %}" alt="" class="img-fluid">
+            </a>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-4">
+          <div class="gallery-item">
+            <a href="{% static 'userside/img/gallery/gallery-2.jpg' %}" class="glightbox" data-gallery="images-gallery">
+              <img src="{% static 'userside/img/gallery/gallery-2.jpg' %}" alt="" class="img-fluid">
+            </a>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-4">
+          <div class="gallery-item">
+            <a href="{% static 'userside/img/gallery/gallery-3.jpg' %}" class="glightbox" data-gallery="images-gallery">
+              <img src="{% static 'userside/img/gallery/gallery-3.jpg' %}" alt="" class="img-fluid">
+            </a>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-4">
+          <div class="gallery-item">
+            <a href="{% static 'userside/img/gallery/gallery-4.jpg' %}" class="glightbox" data-gallery="images-gallery">
+              <img src="{% static 'userside/img/gallery/gallery-4.jpg' %}" alt="" class="img-fluid">
+            </a>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-4">
+          <div class="gallery-item">
+            <a href="{% static 'userside/img/gallery/gallery-5.jpg' %}" class="glightbox" data-gallery="images-gallery">
+              <img src="{% static 'userside/img/gallery/gallery-5.jpg' %}" alt="" class="img-fluid">
+            </a>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-4">
+          <div class="gallery-item">
+            <a href="{% static 'userside/img/gallery/gallery-6.jpg' %}" class="glightbox" data-gallery="images-gallery">
+              <img src="{% static 'userside/img/gallery/gallery-6.jpg' %}" alt="" class="img-fluid">
+            </a>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-4">
+          <div class="gallery-item">
+            <a href="{% static 'userside/img/gallery/gallery-7.jpg' %}" class="glightbox" data-gallery="images-gallery">
+              <img src="{% static 'userside/img/gallery/gallery-7.jpg' %}" alt="" class="img-fluid">
+            </a>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-4">
+          <div class="gallery-item">
+            <a href="{% static 'userside/img/gallery/gallery-8.jpg' %}" class="glightbox" data-gallery="images-gallery">
+              <img src="{% static 'userside/img/gallery/gallery-8.jpg' %}" alt="" class="img-fluid">
+            </a>
+          </div>
+        </div>
+      {% endif %}
+
+    </div>
+
+  </div>
+
+</section><!-- /Gallery Section -->
+
+{% endblock %}

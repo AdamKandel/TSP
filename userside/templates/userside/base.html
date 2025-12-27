@@ -1,0 +1,175 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>{% block title %}The Silver Palace{% endblock %}</title>
+  <meta name="description" content="">
+  <meta name="keywords" content="">
+
+  <!-- Favicons -->
+  <link href="{% static 'userside/img/favicon.ico' %}" rel="icon">
+  <link href="{% static 'userside/img/apple-touch-icon.png' %}" rel="apple-touch-icon">
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="{% static 'userside/vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'userside/vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
+  <link href="{% static 'userside/vendor/aos/aos.css' %}" rel="stylesheet">
+  <link href="{% static 'userside/vendor/glightbox/css/glightbox.min.css' %}" rel="stylesheet">
+  <link href="{% static 'userside/vendor/swiper/swiper-bundle.min.css' %}" rel="stylesheet">
+
+  <!-- Main CSS File -->
+  <link href="{% static 'userside/css/main.css' %}" rel="stylesheet">
+  
+  <!-- Custom Django Forms CSS -->
+  <link href="{% static 'userside/css/custom-forms.css' %}" rel="stylesheet">
+
+  {% block extra_css %}{% endblock %}
+  
+  <!-- Quick Fix: Hide preloader if JS not loading -->
+  <style>
+    #preloader {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+
+  <header id="header" class="header fixed-top">
+
+    <div class="topbar d-flex align-items-center">
+      <div class="container d-flex justify-content-center justify-content-md-between">
+        <div class="contact-info d-flex align-items-center">
+          <i class="bi bi-envelope d-flex align-items-center"><a href="#">thesilverpalace3@gmail.com</a></i>
+          <i class="bi bi-phone d-flex align-items-center ms-4"><span>068-524256</span></i>
+        </div>
+        <div class="languages d-none d-md-flex align-items-center">
+          <ul>  
+            <li>Eng</li>
+            <li><a href="#">Nep</a></li>
+          </ul>
+        </div>
+      </div>
+    </div><!-- End Top Bar -->
+
+    <div class="branding d-flex align-items-cente">
+
+      <div class="container position-relative d-flex align-items-center justify-content-between">
+        <a href="{% url 'home' %}" class="logo d-flex align-items-center me-auto me-xl-0">
+          <!-- Uncomment and add your logo -->
+          <!-- <img src="{% static 'userside/img/logo.png' %}" alt="Logo"> -->
+          <h1 class="sitename">The Silver Palace</h1>
+        </a>
+
+        <nav id="navmenu" class="navmenu">
+          <ul>
+            <li><a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a></li>
+            <li><a href="{% url 'menu' %}" class="{% if request.resolver_match.url_name == 'menu' %}active{% endif %}">Menu</a></li>
+            <li><a href="{% url 'about' %}" class="{% if request.resolver_match.url_name == 'about' %}active{% endif %}">About</a></li>
+            <li><a href="{% url 'events' %}" class="{% if request.resolver_match.url_name == 'events' %}active{% endif %}">Events/Gallery</a></li>
+            <li><a href="{% url 'contact' %}" class="{% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Contact</a></li>
+          </ul>
+          <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
+        </nav>
+
+        <a class="btn-book-a-table d-none d-xl-block" href="{% url 'book' %}">Book a Table</a>
+
+      </div>
+
+    </div>
+
+  </header>
+
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer id="footer" class="footer">
+
+    <div class="container footer-top">
+      <div class="row gy-4">
+        <div class="col-lg-4 col-md-6 footer-about">
+          <a href="{% url 'home' %}" class="logo d-flex align-items-center">
+            <span class="sitename">The Silver Palace</span>
+          </a>
+          <div class="footer-contact pt-3">
+            <p>Uppalachaur-4</p>
+            <p>Baglung-Nepal</p>
+            <p class="mt-3"><strong>Phone:</strong> <span>068-524256</span></p>
+            <p><strong>Email:</strong> <span>thesilverpalace3@gmail.com</span></p>
+          </div>
+          <div class="social-links d-flex mt-4">
+            <a href="https://www.facebook.com/profile.php?id=100066467561990"><i class="bi bi-facebook"></i></a>
+            <a href=""><i class="bi bi-instagram"></i></a>
+            <a href="https://www.tiktok.com/@the.silver.palace"><i class="bi bi-tiktok"></i></a>
+            
+          </div>  
+        </div>
+
+        <div class="col-lg-4 col-md-3 footer-links">
+          <h4>Useful Links</h4>
+          <ul>
+            <li><a href="{% url 'home' %}">Home</a></li>
+            <li><a href="{% url 'about' %}">About us</a></li>
+            <li><a href="{% url 'menu' %}">Menu</a></li>
+            <li><a href="#">Terms of service</a></li>
+            <li><a href="#">Privacy policy</a></li>
+          </ul>
+        </div>
+
+        <div class="col-lg-4 col-md-3 footer-links">
+          <h4>Our Services</h4>
+          <ul>
+            <li><a href="#">Catering</a></li>
+            <li><a href="#">Private Events</a></li>
+            <li><a href="#">Reservations</a></li>
+            <li><a href="#">Gift Cards</a></li>
+            <li><a href="#">Delivery</a></li>
+          </ul>
+        </div>
+
+
+
+      </div>
+    </div>
+
+    <div class="container copyright text-center mt-4">
+      <p>© <span>Copyright</span> <strong class="px-1 sitename">The Silver Palace</strong> <span>All Rights Reserved</span></p>
+      <div class="credits">
+        Designed by <a href="#">Adam Kandel</a> 
+      </div>
+    </div>
+
+  </footer>
+
+  <!-- Scroll Top -->
+  <a href="#" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <!-- Preloader -->
+  <div id="preloader"></div>
+
+  <!-- Vendor JS Files -->
+  <script src="{% static 'userside/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'userside/vendor/php-email-form/validate.js' %}"></script>
+  <script src="{% static 'userside/vendor/aos/aos.js' %}"></script>
+  <script src="{% static 'userside/vendor/glightbox/js/glightbox.min.js' %}"></script>
+  <script src="{% static 'userside/vendor/imagesloaded/imagesloaded.pkgd.min.js' %}"></script>
+  <script src="{% static 'userside/vendor/isotope-layout/isotope.pkgd.min.js' %}"></script>
+  <script src="{% static 'userside/vendor/swiper/swiper-bundle.min.js' %}"></script>
+
+  <!-- Main JS File -->
+  <script src="{% static 'userside/js/main.js' %}"></script>
+
+  {% block extra_js %}{% endblock %}
+
+</body>
+
+</html>

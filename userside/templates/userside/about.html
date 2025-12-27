@@ -1,0 +1,84 @@
+{% extends 'userside/base.html' %}
+{% load static %}
+
+{% block title %}About - MasterCafe{% endblock %}
+
+{% block body_class %}about-page{% endblock %}
+
+{% block content %}
+
+<!-- About Section -->
+<section id="about" class="about section" style="margin-top: 100px;">
+
+  <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+    <div class="row gy-4">
+      <div class="col-lg-6 order-1 order-lg-2">
+        <img src="{% static 'userside/img/about.jpeg' %}" class="img-fluid about-img" alt="">
+      </div>
+      <div class="col-lg-6 order-2 order-lg-1 content">
+        <h3>ABOUT RESTURANTLY</h3>
+        <p class="fst-italic">
+          Resturantly is a modern restaurant and event destination created to serve unforgettable moments.
+          We bring together delicious food, warm hospitality, and a stylish atmosphere for every occasion.
+          Whether it’s a simple meal or a grand celebration, Resturantly is designed to make every moment special.
+        </p>
+        <ul>
+          <li><i class="bi bi-check2-all"></i> <span>A premium dining experience with a wide variety of freshly prepared dishes.</span></li>
+          <li><i class="bi bi-check2-all"></i> <span>A fully equipped event center perfect for birthdays, meetings, and celebrations.</span></li>
+          <li><i class="bi bi-check2-all"></i> <span>Dedicated staff focused on delivering comfort, quality, and exceptional service.</span></li>
+        </ul>
+        <p>
+         At Resturantly, we believe great food and great moments bring people together.
+        Your happiness is our priority—every visit should feel like a celebration.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+</section><!-- /About Section -->
+
+<!-- Why Us Section -->
+<section id="why-us" class="why-us section">
+
+  <div class="container section-title" data-aos="fade-up">
+    <h2>WHY US</h2>
+    <p>Why Choose Our Event Center</p>
+  </div>
+
+  <div class="container">
+
+    <div class="row gy-4">
+
+      <div class="col-lg-4" data-aos="fade-up" data-aos-delay="100">
+        <div class="card-item">
+          <span>01</span>
+          <h4><a href="" class="stretched-link">Beautiful & Customizable Spaces</a></h4>
+          <p>Stylish, elegant, and fully adaptable to any event theme — from birthdays to engagements and private parties.</p>
+        </div>
+      </div>
+
+      <div class="col-lg-4" data-aos="fade-up" data-aos-delay="200">
+        <div class="card-item">
+          <span>02</span>
+          <h4><a href="" class="stretched-link">Professional, Stress-Free Planning</a></h4>
+          <p>Our experienced team handles everything from setup to coordination, so you can enjoy your event without worry.</p>
+        </div>
+      </div>
+
+      <div class="col-lg-4" data-aos="fade-up" data-aos-delay="300">
+        <div class="card-item">
+          <span>03</span>
+          <h4><a href="" class="stretched-link">High-Quality Amenities & Services</a></h4>
+          <p>Premium décor, lighting, seating, and entertainment options all in one place, ensuring a seamless and memorable experience.</p>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</section><!-- /Why Us Section -->
+
+{% endblock %}

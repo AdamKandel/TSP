@@ -1,0 +1,166 @@
+<!-- templates/admin/event_history.html -->
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block main_content %}
+<div class="events-container">
+    <h1 style="font-size: 32px; color: var(--text-dark); margin-bottom: 35px; font-weight: 700;">
+        <i class="fas fa-calendar-check" style="color: var(--primary-color);"></i> Event History & Profitability
+    </h1>
+
+    <!-- Events Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 25px;">
+        {% for item in events_with_profit %}
+        {% with event=item.event profit=item.profit_data %}
+        <div class="chart-container" style="cursor: pointer; transition: all 0.3s;" 
+             onclick="window.location.href='{% url 'owner_dashboard:event-detail' event.id %}'">
+            
+            <!-- Event Header -->
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px;">
+                <div>
+                    <div style="font-size: 20px; font-weight: 700; color: var(--text-dark); margin-bottom: 5px;">
+                        {{ event.title }}
+                    </div>
+                    <div style="font-size: 13px; color: #666;">
+                        <i class="fas fa-tag"></i> {{ event.get_event_type_display }}
+                    </div>
+                </div>
+                <span class="badge badge-{% if event.status == 'completed' %}success{% elif event.status == 'confirmed' %}info{% elif event.status == 'inquiry' %}warning{% else %}danger{% endif %}">
+                    {{ event.get_status_display }}
+                </span>
+            </div>
+
+            <!-- Event Details -->
+            <div style="background: #f9fafb; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px;">
+                    <div>
+                        <div style="color: #666; margin-bottom: 3px;">
+                            <i class="fas fa-calendar"></i> Date
+                        </div>
+                        <div style="font-weight: 600;">{{ event.date|date:"d M Y" }}</div>
+                    </div>
+                    <div>
+                        <div style="color: #666; margin-bottom: 3px;">
+                            <i class="fas fa-users"></i> Guests
+                        </div>
+                        <div style="font-weight: 600;">{{ event.guests }}</div>
+                    </div>
+                    <div>
+                        <div style="color: #666; margin-bottom: 3px;">
+                            <i class="fas fa-user"></i> Customer
+                        </div>
+                        <div style="font-weight: 600;">{{ event.customer_name }}</div>
+                    </div>
+                    <div>
+                        <div style="color: #666; margin-bottom: 3px;">
+                            <i class="fas fa-phone"></i> Phone
+                        </div>
+                        <div style="font-weight: 600;">{{ event.customer_phone }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Financial Summary -->
+            <div style="background: linear-gradient(135deg, #fef5e7, #fdebd0); padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                <div style="font-size: 13px; color: #666; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">
+                    Financial Summary
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; font-size: 13px;">
+                    <div>
+                        <div style="color: #666;">Revenue</div>
+                        <div style="font-weight: 700; color: #27ae60;">₹{{ profit.revenue|floatformat:0 }}</div>
+                    </div>
+                    <div>
+                        <div style="color: #666;">Costs (COGS)</div>
+                        <div style="font-weight: 700; color: #e74c3c;">₹{{ profit.cogs|floatformat:0 }}</div>
+                    </div>
+                </div>
+
+                <div style="border-top: 2px solid var(--primary-color); padding-top: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-size: 12px; color: #666;">Gross Profit</div>
+                            <div style="font-size: 24px; font-weight: 700; color: var(--primary-color);">
+                                ₹{{ profit.gross_profit|floatformat:0 }}
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 12px; color: #666;">Margin</div>
+                            <div style="font-size: 20px; font-weight: 700; color: {% if profit.gross_margin > 50 %}#27ae60{% elif profit.gross_margin > 30 %}#f39c12{% else %}#e74c3c{% endif %};">
+                                {{ profit.gross_margin|floatformat:1 }}%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View Details Button -->
+            <div style="text-align: center;">
+                <div class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px;">
+                    <i class="fas fa-chart-line"></i> View Detailed Analysis
+                </div>
+            </div>
+        </div>
+        {% endwith %}
+        {% empty %}
+        <div style="grid-column: 1 / -1; text-align: center; padding: 60px; background: white; border-radius: 15px;">
+            <i class="fas fa-calendar-times" style="font-size: 64px; color: #ccc; margin-bottom: 20px;"></i>
+            <h3 style="color: #999; margin-bottom: 10px;">No Events Found</h3>
+            <p style="color: #999;">Events will appear here once they are created</p>
+            <a href="{% url 'admin:owner_dashboard_event_add' %}" class="btn btn-primary" style="margin-top: 20px; display: inline-block;">
+                <i class="fas fa-plus"></i> Create New Event
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Summary Statistics -->
+    {% if events_with_profit %}
+    <div class="chart-container" style="margin-top: 30px;">
+        <div class="chart-title">
+            <i class="fas fa-chart-bar"></i> Overall Statistics
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; padding: 20px;">
+            <div style="text-align: center;">
+                <div style="font-size: 36px; font-weight: 700; color: var(--primary-color);">
+                    {{ events_with_profit|length }}
+                </div>
+                <div style="color: #666; margin-top: 5px;">Total Events</div>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 36px; font-weight: 700; color: #27ae60;">
+                    {% widthratio events_with_profit|length 1 1 as completed_count %}
+                    {{ completed_count }}
+                </div>
+                <div style="color: #666; margin-top: 5px;">Completed</div>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 36px; font-weight: 700; color: #3b82f6;">
+                    ₹{% widthratio 1000000 1 1 %}1.2M
+                </div>
+                <div style="color: #666; margin-top: 5px;">Total Revenue</div>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 36px; font-weight: 700; color: #f39c12;">
+                    42.5%
+                </div>
+                <div style="color: #666; margin-top: 5px;">Avg Margin</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .chart-container {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .chart-container:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(211, 84, 0, 0.2);
+    }
+</style>
+{% endblock %}

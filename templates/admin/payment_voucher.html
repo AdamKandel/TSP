@@ -1,0 +1,368 @@
+<!-- templates/admin/payment_voucher.html -->
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block main_content %}
+<div class="voucher-container">
+    <h1 style="font-size: 32px; color: var(--text-dark); margin-bottom: 35px; font-weight: 700;">
+        <i class="fas fa-money-check-alt" style="color: var(--primary-color);"></i> Payment Voucher
+    </h1>
+
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 25px;">
+        <!-- Main Form -->
+        <div class="chart-container">
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <!-- Transaction Type -->
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 10px; color: var(--text-dark);">
+                        <i class="fas fa-exchange-alt"></i> Transaction Type
+                    </label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <button type="button" class="transaction-type-btn" data-type="income" onclick="selectTransactionType('income')">
+                            <i class="fas fa-arrow-down" style="color: #27ae60;"></i>
+                            <div style="font-size: 18px; font-weight: 700; margin: 10px 0;">Payment IN</div>
+                            <div style="font-size: 13px;">Receiving Money</div>
+                        </button>
+                        <button type="button" class="transaction-type-btn active" data-type="expense" onclick="selectTransactionType('expense')">
+                            <i class="fas fa-arrow-up" style="color: #e74c3c;"></i>
+                            <div style="font-size: 18px; font-weight: 700; margin: 10px 0;">Payment OUT</div>
+                            <div style="font-size: 13px;">Paying Money</div>
+                        </button>
+                    </div>
+                    <input type="hidden" name="transaction_type" id="transaction_type" value="expense">
+                </div>
+
+                <!-- Payment Method -->
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 10px;">
+                        <i class="fas fa-credit-card"></i> Payment Method
+                    </label>
+                    <select name="payment_method" id="payment_method" class="form-input" required onchange="toggleChequeFields()">
+                        <option value="cash">Cash</option>
+                        <option value="cheque">Cheque</option>
+                        <option value="card">Card</option>
+                        <option value="upi">UPI</option>
+                        <option value="bank_transfer">Bank Transfer</option>
+                    </select>
+                </div>
+
+                <!-- Cheque Details (Hidden by default) -->
+                <div id="chequeDetails" style="display: none; background: #fef5e7; padding: 20px; border-radius: 10px; margin-bottom: 25px;">
+                    <h3 style="margin-bottom: 15px; color: var(--primary-color);">
+                        <i class="fas fa-money-check"></i> Cheque Details
+                    </h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div>
+                            <label style="display: block; font-weight: 600; margin-bottom: 8px;">Cheque Number</label>
+                            <input type="text" name="cheque_number" id="cheque_number" class="form-input" placeholder="Enter cheque number">
+                        </div>
+                        <div>
+                            <label style="display: block; font-weight: 600; margin-bottom: 8px;">Cheque Date</label>
+                            <input type="date" name="cheque_date" id="cheque_date" class="form-input">
+                        </div>
+                        <div style="grid-column: span 2;">
+                            <label style="display: block; font-weight: 600; margin-bottom: 8px;">Bank Name</label>
+                            <input type="text" name="cheque_bank" id="cheque_bank" class="form-input" placeholder="Enter bank name">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Amount -->
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 10px;">
+                        <i class="fas fa-rupee-sign"></i> Amount <span style="color: red;">*</span>
+                    </label>
+                    <input type="number" name="amount" id="amount" class="form-input" placeholder="Enter amount" 
+                           required min="0" step="0.01" style="font-size: 20px; font-weight: 600;">
+                </div>
+
+                <!-- Category (For Expenses) -->
+                <div id="categoryField" style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 10px;">
+                        <i class="fas fa-tags"></i> Category
+                    </label>
+                    <select name="category" id="category" class="form-input">
+                        <option value="">Select Category...</option>
+                        <option value="salary">Salary</option>
+                        <option value="rent">Rent</option>
+                        <option value="utilities">Utilities (Electricity, Water, Gas)</option>
+                        <option value="maintenance">Maintenance & Repairs</option>
+                        <option value="marketing">Marketing & Advertising</option>
+                        <option value="transport">Transport</option>
+                        <option value="vendor_payment">Vendor Payment</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <!-- Paid To / Received From -->
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 10px;">
+                        <i class="fas fa-user"></i> <span id="personLabel">Paid To</span>
+                    </label>
+                    <input type="text" name="paid_to" id="paid_to" class="form-input" placeholder="Enter name">
+                    <input type="hidden" name="received_from" id="received_from">
+                </div>
+
+                <!-- Description -->
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 10px;">
+                        <i class="fas fa-align-left"></i> Description <span style="color: red;">*</span>
+                    </label>
+                    <textarea name="description" id="description" class="form-input" rows="4" 
+                              placeholder="Enter details about this transaction" required></textarea>
+                </div>
+
+                <!-- Upload Receipt -->
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 10px;">
+                        <i class="fas fa-paperclip"></i> Attach Receipt/Bill (Optional)
+                    </label>
+                    <input type="file" name="receipt_image" id="receipt_image" accept="image/*,.pdf" 
+                           class="form-input" style="padding: 10px;">
+                    <div style="font-size: 12px; color: #666; margin-top: 5px;">
+                        Supported formats: JPG, PNG, PDF (Max 5MB)
+                    </div>
+                </div>
+
+                <!-- Submit Buttons -->
+                <div style="display: flex; gap: 15px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1; padding: 15px; font-size: 16px;">
+                        <i class="fas fa-save"></i> Save & Print Voucher
+                    </button>
+                    <button type="reset" class="btn btn-secondary" style="padding: 15px;">
+                        <i class="fas fa-redo"></i> Reset
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Quick Guide Sidebar -->
+        <div>
+            <!-- Quick Guide -->
+            <div class="chart-container" style="margin-bottom: 20px;">
+                <div class="chart-title">
+                    <i class="fas fa-info-circle"></i> Quick Guide
+                </div>
+                <div style="padding: 10px;">
+                    <div style="margin-bottom: 15px;">
+                        <div style="font-weight: 600; color: var(--primary-color); margin-bottom: 5px;">
+                            📥 Payment IN (Income)
+                        </div>
+                        <div style="font-size: 13px; color: #666; line-height: 1.6;">
+                            Use when receiving money: Customer payments, advance payments, loans received, etc.
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <div style="font-weight: 600; color: var(--primary-color); margin-bottom: 5px;">
+                            📤 Payment OUT (Expense)
+                        </div>
+                        <div style="font-size: 13px; color: #666; line-height: 1.6;">
+                            Use when paying money: Vendor payments, rent, salaries, utilities, etc.
+                        </div>
+                    </div>
+
+                    <div style="background: #fff3cd; padding: 12px; border-radius: 8px; margin-top: 15px;">
+                        <div style="font-weight: 600; font-size: 13px; margin-bottom: 5px;">
+                            💡 Pro Tip:
+                        </div>
+                        <div style="font-size: 12px;">
+                            Always attach a photo of the receipt for better record-keeping and audit trails.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Vouchers -->
+            <div class="chart-container">
+                <div class="chart-title">
+                    <i class="fas fa-history"></i> Recent Vouchers
+                </div>
+                <div style="max-height: 300px; overflow-y: auto;">
+                    <p style="text-align: center; color: #999; padding: 20px;">
+                        Recent vouchers will appear here
+                    </p>
+                </div>
+            </div>
+
+            <!-- Payment Shortcuts -->
+            <div class="chart-container" style="margin-top: 20px;">
+                <div class="chart-title">
+                    <i class="fas fa-bolt"></i> Quick Actions
+                </div>
+                <div style="padding: 10px;">
+                    <button type="button" class="quick-action-btn" onclick="fillTemplate('rent')">
+                        <i class="fas fa-home"></i> Monthly Rent
+                    </button>
+                    <button type="button" class="quick-action-btn" onclick="fillTemplate('electricity')">
+                        <i class="fas fa-bolt"></i> Electricity Bill
+                    </button>
+                    <button type="button" class="quick-action-btn" onclick="fillTemplate('salary')">
+                        <i class="fas fa-money-bill-wave"></i> Staff Salary
+                    </button>
+                    <button type="button" class="quick-action-btn" onclick="fillTemplate('vendor')">
+                        <i class="fas fa-truck"></i> Vendor Payment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-input {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: border 0.3s;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+    }
+
+    textarea.form-input {
+        resize: vertical;
+        font-family: inherit;
+    }
+
+    .transaction-type-btn {
+        padding: 20px;
+        border: 3px solid #e5e7eb;
+        background: white;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-align: center;
+    }
+
+    .transaction-type-btn:hover {
+        border-color: var(--primary-color);
+        background: #fef5e7;
+        transform: translateY(-3px);
+        box-shadow: 0 4px 12px rgba(211, 84, 0, 0.2);
+    }
+
+    .transaction-type-btn.active {
+        border-color: var(--primary-color);
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .transaction-type-btn.active i {
+        color: white !important;
+    }
+
+    .quick-action-btn {
+        width: 100%;
+        padding: 12px;
+        margin-bottom: 10px;
+        border: 2px solid #e5e7eb;
+        background: white;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-align: left;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .quick-action-btn:hover {
+        border-color: var(--primary-color);
+        background: #fef5e7;
+        transform: translateX(5px);
+    }
+
+    .quick-action-btn i {
+        margin-right: 10px;
+        color: var(--primary-color);
+    }
+</style>
+
+<script>
+    function selectTransactionType(type) {
+        document.getElementById('transaction_type').value = type;
+        
+        // Update button styles
+        document.querySelectorAll('.transaction-type-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        document.querySelector(`[data-type="${type}"]`).classList.add('active');
+        
+        // Update labels and fields
+        if (type === 'income') {
+            document.getElementById('personLabel').textContent = 'Received From';
+            document.getElementById('categoryField').style.display = 'none';
+            document.getElementById('paid_to').name = 'received_from';
+            document.getElementById('paid_to').id = 'received_from';
+        } else {
+            document.getElementById('personLabel').textContent = 'Paid To';
+            document.getElementById('categoryField').style.display = 'block';
+            document.getElementById('received_from').name = 'paid_to';
+            document.getElementById('received_from').id = 'paid_to';
+        }
+    }
+
+    function toggleChequeFields() {
+        const paymentMethod = document.getElementById('payment_method').value;
+        const chequeDetails = document.getElementById('chequeDetails');
+        
+        if (paymentMethod === 'cheque') {
+            chequeDetails.style.display = 'block';
+            document.getElementById('cheque_number').required = true;
+            document.getElementById('cheque_date').required = true;
+            document.getElementById('cheque_bank').required = true;
+        } else {
+            chequeDetails.style.display = 'none';
+            document.getElementById('cheque_number').required = false;
+            document.getElementById('cheque_date').required = false;
+            document.getElementById('cheque_bank').required = false;
+        }
+    }
+
+    function fillTemplate(type) {
+        const templates = {
+            rent: {
+                category: 'rent',
+                description: 'Monthly rent payment for restaurant premises',
+                paid_to: 'Landlord Name'
+            },
+            electricity: {
+                category: 'utilities',
+                description: 'Electricity bill payment',
+                paid_to: 'Electricity Board'
+            },
+            salary: {
+                category: 'salary',
+                description: 'Monthly salary payment',
+                paid_to: 'Employee Name'
+            },
+            vendor: {
+                category: 'vendor_payment',
+                description: 'Payment for supplies/inventory',
+                paid_to: 'Vendor Name'
+            }
+        };
+
+        const template = templates[type];
+        if (template) {
+            document.getElementById('category').value = template.category;
+            document.getElementById('description').value = template.description;
+            document.getElementById('paid_to').value = template.paid_to;
+            document.getElementById('amount').focus();
+        }
+    }
+
+    // Auto-format amount input
+    document.getElementById('amount').addEventListener('blur', function() {
+        if (this.value) {
+            this.value = parseFloat(this.value).toFixed(2);
+        }
+    });
+</script>
+{% endblock %}

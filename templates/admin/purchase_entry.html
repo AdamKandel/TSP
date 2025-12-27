@@ -1,0 +1,627 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block main_content %}
+<div class="billing-container">
+    <h1 style="font-size: 32px; color: var(--text-dark); margin-bottom: 35px; font-weight: 700;">
+        <i class="fas fa-shopping-cart"></i> Purchase Entry
+    </h1>
+
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 25px;">
+        <!-- Main Purchase Form -->
+        <div class="chart-container">
+            <form id="purchaseForm" method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+    
+    <!-- Vendor Information -->
+    <div style="background: #f0f9ff; padding: 20px; border-radius: 10px; margin-bottom: 25px;">
+        <h3 style="margin: 0 0 15px 0; color: var(--primary-color);">
+            <i class="fas fa-truck"></i> Vendor Information
+        </h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div>
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                    Vendor Name *
+                </label>
+                <input type="text" name="vendor_name" id="vendor_name" class="form-input" required placeholder="Enter vendor name">
+            </div>
+            <div>
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                    Vendor Phone
+                </label>
+                <input type="tel" name="vendor_phone" id="vendor_phone" class="form-input" placeholder="Enter phone number">
+            </div>
+        </div>
+    </div>
+
+    <!-- Purchase Details -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;">
+        <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                <i class="fas fa-calendar"></i> Purchase Date *
+            </label>
+            <input type="date" name="purchase_date" id="purchase_date" class="form-input" required value="{% now 'Y-m-d' %}">
+        </div>
+        <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                <i class="fas fa-file-invoice"></i> Invoice Number
+            </label>
+            <input type="text" name="invoice_number" id="invoice_number" class="form-input" placeholder="Optional">
+        </div>
+    </div>
+
+    <!-- NEW: Invoice Image Upload -->
+    <div style="background: #fff3cd; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px dashed #ffc107;">
+        <h3 style="margin: 0 0 15px 0; color: #856404;">
+            <i class="fas fa-camera"></i> Upload Invoice/Bill Photo (Optional)
+        </h3>
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <input type="file" name="invoice_image" id="invoice_image" accept="image/*" class="form-input" style="flex: 1;" onchange="previewImage(this)">
+            <button type="button" onclick="document.getElementById('invoice_image').click()" class="btn btn-secondary">
+                <i class="fas fa-upload"></i> Choose File
+            </button>
+        </div>
+        <div id="imagePreview" style="margin-top: 15px; display: none;">
+            <img id="previewImg" src="" style="max-width: 300px; border-radius: 8px; border: 2px solid #ffc107;">
+        </div>
+    </div>
+
+    <!-- UPDATED: Make Items Optional -->
+    <div style="background: #e7f3ff; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px solid #2196f3;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h3 style="margin: 0; color: #1565c0;">
+                <i class="fas fa-question-circle"></i> Purchase Entry Method
+            </h3>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <button type="button" class="entry-method-btn active" data-method="items" onclick="selectEntryMethod('items')" style="padding: 20px; border: 2px solid #2196f3; background: white; border-radius: 10px; cursor: pointer; font-weight: 600;">
+                <i class="fas fa-list" style="font-size: 24px; display: block; margin-bottom: 10px; color: #2196f3;"></i>
+                Add Individual Items
+                <div style="font-size: 12px; font-weight: normal; color: #666; margin-top: 5px;">Track inventory by items</div>
+            </button>
+            <button type="button" class="entry-method-btn" data-method="manual" onclick="selectEntryMethod('manual')" style="padding: 20px; border: 2px solid #e0e0e0; background: white; border-radius: 10px; cursor: pointer; font-weight: 600;">
+                <i class="fas fa-calculator" style="font-size: 24px; display: block; margin-bottom: 10px; color: #666;"></i>
+                Enter Total Amount Only
+                <div style="font-size: 12px; font-weight: normal; color: #666; margin-top: 5px;">Quick entry without items</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Items Entry Section (Default) -->
+    <div id="itemsSection" style="display: block;">
+        <div style="background: #f0fdf4; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px dashed #10b981;">
+            <h3 style="margin: 0 0 15px 0; color: #065f46;">
+                <i class="fas fa-plus-circle"></i> Add Items
+            </h3>
+            
+            <!-- Add from Inventory -->
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">Select from Inventory</label>
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; align-items: end;">
+                    <select id="inventorySelect" class="form-input">
+                        <option value="">Choose existing item...</option>
+                        {% for item in inventory_items %}
+                        <option value="{{ item.id }}" 
+                                data-name="{{ item.name }}" 
+                                data-unit="{{ item.unit }}"
+                                data-price="{{ item.unit_price }}">
+                            {{ item.name }} ({{ item.unit }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <input type="number" id="invQuantity" class="form-input" placeholder="Qty" min="0.01" step="0.01">
+                    <input type="number" id="invUnitPrice" class="form-input" placeholder="₹ Price" min="0.01" step="0.01">
+                    <div style="font-weight: 600; padding: 10px; text-align: center;">
+                        ₹<span id="invTotal">0.00</span>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="addInventoryItem()">
+                        <i class="fas fa-plus"></i> Add
+                    </button>
+                </div>
+            </div>
+
+            <!-- OR Add Custom Item -->
+            <div style="padding-top: 20px; border-top: 2px dashed #10b981;">
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">Or Add New Item</label>
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto; gap: 10px; align-items: end;">
+                    <input type="text" id="newItemName" class="form-input" placeholder="Item name">
+                    <input type="text" id="newItemUnit" class="form-input" placeholder="Unit (kg/ltr)" value="kg">
+                    <input type="number" id="newQuantity" class="form-input" placeholder="Qty" min="0.01" step="0.01">
+                    <input type="number" id="newUnitPrice" class="form-input" placeholder="₹ Price" min="0.01" step="0.01">
+                    <div style="font-weight: 600; padding: 10px; text-align: center;">
+                        ₹<span id="newTotal">0.00</span>
+                    </div>
+                    <button type="button" class="btn btn-success" onclick="addNewItem()">
+                        <i class="fas fa-plus"></i> Add
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Selected Items -->
+        <div style="margin-bottom: 25px;">
+            <label style="display: block; font-weight: 600; margin-bottom: 10px;">
+                <i class="fas fa-list"></i> Purchase Items
+            </label>
+            <div id="purchaseItems" style="background: #f9fafb; padding: 15px; border-radius: 10px; min-height: 100px;">
+                <p style="text-align: center; color: #999;">No items added yet</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Total Section (Hidden by default) -->
+    <div id="manualSection" style="display: none;">
+        <div style="background: #fff9e6; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px solid #ffc107;">
+            <h3 style="margin: 0 0 15px 0; color: #856404;">
+                <i class="fas fa-calculator"></i> Enter Total Amount
+            </h3>
+            <div style="max-width: 300px;">
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">Total Purchase Amount *</label>
+                <input type="number" name="manual_total_amount" id="manual_total_amount" class="form-input" placeholder="₹ 0.00" min="0.01" step="0.01" style="font-size: 20px; font-weight: 600;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Summary -->
+    <div style="background: linear-gradient(135deg, #fef5e7, #fdebd0); padding: 20px; border-radius: 10px; margin-bottom: 25px;">
+        <div style="display: grid; grid-template-columns: 1fr auto; gap: 10px; font-size: 16px;">
+            <div style="font-size: 20px; font-weight: 700;">TOTAL AMOUNT:</div>
+            <div style="font-size: 24px; font-weight: 700; color: var(--primary-color);">
+                ₹<span id="totalAmount">0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Details -->
+    <div style="background: #fff; padding: 20px; border-radius: 10px; border: 2px solid #e5e7eb; margin-bottom: 25px;">
+        <h3 style="margin: 0 0 15px 0;">
+            <i class="fas fa-credit-card"></i> Payment Details
+        </h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px;">
+            <div>
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">Payment Status *</label>
+                <select name="payment_status" id="payment_status" class="form-input" required onchange="togglePaymentFields()">
+                    <option value="paid">Paid in Full</option>
+                    <option value="partial">Partial Payment</option>
+                    <option value="pending">Not Paid (Credit)</option>
+                </select>
+            </div>
+            <div id="amountPaidDiv">
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">Amount Paid</label>
+                <input type="number" name="amount_paid" id="amount_paid" class="form-input" min="0" step="0.01" value="0">
+            </div>
+            <div id="paymentMethodDiv">
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">Payment Method *</label>
+                <select name="payment_method" id="payment_method" class="form-input" required>
+                    <option value="cash">Cash</option>
+                    <option value="card">Card</option>
+                    <option value="upi">UPI</option>
+                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="cheque">Cheque</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notes -->
+    <div style="margin-bottom: 25px;">
+        <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+            <i class="fas fa-sticky-note"></i> Notes (Optional)
+        </label>
+        <textarea name="notes" id="notes" class="form-input" rows="3" placeholder="Any additional notes..."></textarea>
+    </div>
+
+    <!-- Hidden field for items -->
+    <input type="hidden" name="items" id="items" value="[]">
+
+    <!-- Submit Buttons -->
+    <div style="display: flex; gap: 15px;">
+        <button type="submit" class="btn btn-primary" style="flex: 1; padding: 15px; font-size: 16px;">
+            <i class="fas fa-save"></i> Save Purchase & Print
+        </button>
+        <button type="button" class="btn btn-secondary" style="padding: 15px;" onclick="clearForm()">
+            <i class="fas fa-times"></i> Clear
+        </button>
+    </div>
+</form>
+        </div>
+
+        <!-- Quick Info Sidebar -->
+        <div>
+            <div class="chart-container" style="margin-bottom: 20px;">
+                <div class="chart-title">
+                    <i class="fas fa-info-circle"></i> Purchase Summary
+                </div>
+                <div style="padding: 15px;">
+                    <div style="margin-bottom: 15px;">
+                        <div style="font-size: 13px; color: #666; margin-bottom: 5px;">Total Items</div>
+                        <div style="font-size: 24px; font-weight: 700; color: var(--primary-color);" id="itemCount">0</div>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <div style="font-size: 13px; color: #666; margin-bottom: 5px;">Total Amount</div>
+                        <div style="font-size: 24px; font-weight: 700; color: var(--success);">₹<span id="quickTotal">0.00</span></div>
+                    </div>
+                    <div>
+                        <div style="font-size: 13px; color: #666; margin-bottom: 5px;">Balance Due</div>
+                        <div style="font-size: 20px; font-weight: 700; color: var(--danger);">₹<span id="balanceDue">0.00</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.form-input {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border 0.3s;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
+.btn-success {
+    background: #10b981;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.btn-success:hover {
+    background: #059669;
+}
+
+.purchase-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    border-left: 4px solid var(--primary-color);
+}
+
+
+.entry-method-btn {
+    transition: all 0.3s;
+}
+
+.entry-method-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.entry-method-btn.active {
+    border: 2px solid #2196f3 !important;
+    background: #e3f2fd !important;
+}
+</style>
+
+<script>
+let purchaseItems = [];
+let newItemCounter = 0;
+
+// Auto-calculate for inventory items
+document.getElementById('invQuantity').addEventListener('input', calculateInvTotal);
+document.getElementById('invUnitPrice').addEventListener('input', calculateInvTotal);
+
+function calculateInvTotal() {
+    const qty = parseFloat(document.getElementById('invQuantity').value) || 0;
+    const price = parseFloat(document.getElementById('invUnitPrice').value) || 0;
+    document.getElementById('invTotal').textContent = (qty * price).toFixed(2);
+}
+
+// Auto-calculate for new items
+document.getElementById('newQuantity').addEventListener('input', calculateNewTotal);
+document.getElementById('newUnitPrice').addEventListener('input', calculateNewTotal);
+
+function calculateNewTotal() {
+    const qty = parseFloat(document.getElementById('newQuantity').value) || 0;
+    const price = parseFloat(document.getElementById('newUnitPrice').value) || 0;
+    document.getElementById('newTotal').textContent = (qty * price).toFixed(2);
+}
+
+// Add inventory item
+function addInventoryItem() {
+    const select = document.getElementById('inventorySelect');
+    const selectedOption = select.options[select.selectedIndex];
+    
+    if (!select.value) {
+        alert('Please select an item');
+        return;
+    }
+    
+    const qty = parseFloat(document.getElementById('invQuantity').value);
+    const price = parseFloat(document.getElementById('invUnitPrice').value);
+    
+    if (!qty || qty <= 0) {
+        alert('Please enter valid quantity');
+        return;
+    }
+    
+    if (!price || price <= 0) {
+        alert('Please enter valid price');
+        return;
+    }
+    
+    purchaseItems.push({
+        inventory_item_id: select.value,
+        item_name: selectedOption.dataset.name,
+        unit: selectedOption.dataset.unit,
+        quantity: qty,
+        unit_price: price,
+        total: qty * price
+    });
+    
+    // Clear inputs
+    select.value = '';
+    document.getElementById('invQuantity').value = '';
+    document.getElementById('invUnitPrice').value = '';
+    document.getElementById('invTotal').textContent = '0.00';
+    
+    updatePurchaseItems();
+}
+
+// Add new item
+function addNewItem() {
+    const name = document.getElementById('newItemName').value.trim();
+    const unit = document.getElementById('newItemUnit').value.trim();
+    const qty = parseFloat(document.getElementById('newQuantity').value);
+    const price = parseFloat(document.getElementById('newUnitPrice').value);
+    
+    if (!name) {
+        alert('Please enter item name');
+        return;
+    }
+    
+    if (!qty || qty <= 0) {
+        alert('Please enter valid quantity');
+        return;
+    }
+    
+    if (!price || price <= 0) {
+        alert('Please enter valid price');
+        return;
+    }
+    
+    newItemCounter++;
+    
+    purchaseItems.push({
+        inventory_item_id: 'new_' + newItemCounter,
+        item_name: name,
+        unit: unit || 'kg',
+        quantity: qty,
+        unit_price: price,
+        total: qty * price,
+        category: 'General'
+    });
+    
+    // Clear inputs
+    document.getElementById('newItemName').value = '';
+    document.getElementById('newItemUnit').value = 'kg';
+    document.getElementById('newQuantity').value = '';
+    document.getElementById('newUnitPrice').value = '';
+    document.getElementById('newTotal').textContent = '0.00';
+    
+    updatePurchaseItems();
+}
+
+// Update purchase items display
+function updatePurchaseItems() {
+    const container = document.getElementById('purchaseItems');
+    
+    if (purchaseItems.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #999;">No items added yet</p>';
+        updateTotals();
+        return;
+    }
+    
+    let html = '';
+    purchaseItems.forEach((item, index) => {
+        html += `
+            <div class="purchase-item">
+                <div style="flex: 1;">
+                    <div style="font-weight: 600;">${item.item_name}</div>
+                    <div style="font-size: 13px; color: #666;">
+                        ${item.quantity} ${item.unit} × ₹${item.unit_price.toFixed(2)}
+                    </div>
+                </div>
+                <div style="font-size: 18px; font-weight: 700; color: var(--primary-color); margin-right: 15px;">
+                    ₹${item.total.toFixed(2)}
+                </div>
+                <button type="button" onclick="removeItem(${index})" 
+                        style="background: none; border: none; color: var(--danger); cursor: pointer;">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+    document.getElementById('items').value = JSON.stringify(purchaseItems);
+    updateTotals();
+}
+
+// Remove item
+function removeItem(index) {
+    purchaseItems.splice(index, 1);
+    updatePurchaseItems();
+}
+
+// Update totals
+function updateTotals() {
+    let total = 0;
+    purchaseItems.forEach(item => {
+        total += item.total;
+    });
+    
+    document.getElementById('totalAmount').textContent = total.toFixed(2);
+    document.getElementById('quickTotal').textContent = total.toFixed(2);
+    document.getElementById('itemCount').textContent = purchaseItems.length;
+    
+    calculateBalance();
+}
+
+// Toggle payment fields
+function togglePaymentFields() {
+    const status = document.getElementById('payment_status').value;
+    const amountPaidDiv = document.getElementById('amountPaidDiv');
+    const paymentMethodDiv = document.getElementById('paymentMethodDiv');
+    const amountPaid = document.getElementById('amount_paid');
+    const paymentMethod = document.getElementById('payment_method');
+    
+    if (status === 'pending') {
+        amountPaidDiv.style.display = 'none';
+        paymentMethodDiv.style.display = 'none';
+        amountPaid.value = 0;
+        amountPaid.removeAttribute('required');
+        paymentMethod.removeAttribute('required');
+    } else {
+        amountPaidDiv.style.display = 'block';
+        paymentMethodDiv.style.display = 'block';
+        paymentMethod.setAttribute('required', 'required');
+        
+        if (status === 'paid') {
+            const total = parseFloat(document.getElementById('totalAmount').textContent);
+            amountPaid.value = total.toFixed(2);
+        }
+    }
+    
+    calculateBalance();
+}
+
+// Calculate balance due
+function calculateBalance() {
+    const total = parseFloat(document.getElementById('totalAmount').textContent) || 0;
+    const paid = parseFloat(document.getElementById('amount_paid').value) || 0;
+    const balance = total - paid;
+    document.getElementById('balanceDue').textContent = balance.toFixed(2);
+}
+
+document.getElementById('amount_paid').addEventListener('input', calculateBalance);
+
+// Clear form
+function clearForm() {
+    if (confirm('Are you sure you want to clear all data?')) {
+        purchaseItems = [];
+        updatePurchaseItems();
+        document.getElementById('purchaseForm').reset();
+        document.getElementById('purchase_date').value = '{% now "Y-m-d" %}';
+    }
+}
+
+// Form validation
+document.getElementById('purchaseForm').addEventListener('submit', function(e) {
+    if (purchaseItems.length === 0) {
+        e.preventDefault();
+        alert('Please add at least one item!');
+        return;
+    }
+});
+
+
+
+function previewImage(input) {
+    const preview = document.getElementById('imagePreview');
+    const previewImg = document.getElementById('previewImg');
+    
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+            previewImg.src = e.target.result;
+            preview.style.display = 'block';
+        }
+        
+        reader.readAsDataURL(input.files[0]);
+    } else {
+        preview.style.display = 'none';
+    }
+}
+
+// NEW: Toggle between items and manual entry
+function selectEntryMethod(method) {
+    currentEntryMethod = method;
+    
+    // Update button styles
+    document.querySelectorAll('.entry-method-btn').forEach(btn => {
+        if (btn.dataset.method === method) {
+            btn.style.border = '2px solid #2196f3';
+            btn.style.background = '#e3f2fd';
+            btn.classList.add('active');
+        } else {
+            btn.style.border = '2px solid #e0e0e0';
+            btn.style.background = 'white';
+            btn.classList.remove('active');
+        }
+    });
+    
+    // Show/hide sections
+    if (method === 'items') {
+        document.getElementById('itemsSection').style.display = 'block';
+        document.getElementById('manualSection').style.display = 'none';
+        document.getElementById('manual_total_amount').removeAttribute('required');
+    } else {
+        document.getElementById('itemsSection').style.display = 'none';
+        document.getElementById('manualSection').style.display = 'block';
+        document.getElementById('manual_total_amount').setAttribute('required', 'required');
+    }
+    
+    updateTotals();
+}
+
+// Update the updateTotals function
+function updateTotals() {
+    let total = 0;
+    
+    if (currentEntryMethod === 'items') {
+        purchaseItems.forEach(item => {
+            total += item.total;
+        });
+    } else {
+        const manualAmount = parseFloat(document.getElementById('manual_total_amount').value) || 0;
+        total = manualAmount;
+    }
+    
+    document.getElementById('totalAmount').textContent = total.toFixed(2);
+    document.getElementById('quickTotal').textContent = total.toFixed(2);
+    document.getElementById('itemCount').textContent = purchaseItems.length;
+    
+    calculateBalance();
+}
+
+// Add event listener for manual amount
+document.getElementById('manual_total_amount').addEventListener('input', updateTotals);
+
+// Update form validation
+document.getElementById('purchaseForm').addEventListener('submit', function(e) {
+    if (currentEntryMethod === 'items' && purchaseItems.length === 0) {
+        e.preventDefault();
+        alert('Please add at least one item or switch to manual entry!');
+        return;
+    }
+    
+    if (currentEntryMethod === 'manual') {
+        const manualAmount = parseFloat(document.getElementById('manual_total_amount').value);
+        if (!manualAmount || manualAmount <= 0) {
+            e.preventDefault();
+            alert('Please enter a valid total amount!');
+            return;
+        }
+    }
+});
+
+
+
+</script>
+{% endblock %}

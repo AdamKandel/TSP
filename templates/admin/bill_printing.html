@@ -1,0 +1,596 @@
+<!-- templates/admin/bill_printing.html - WITH CUSTOM ITEMS -->
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block main_content %}
+<div class="billing-container">
+    <h1 style="font-size: 32px; color: var(--text-dark); margin-bottom: 35px; font-weight: 700;">
+        <i class="fas fa-receipt" style="color: var(--primary-color);"></i> Bill Printing
+    </h1>
+
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 25px;">
+        <!-- Main Billing Form -->
+        <div class="chart-container">
+            <form id="billingForm" method="POST">
+                {% csrf_token %}
+                
+                <!-- Order Type Selection -->
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 10px; color: var(--text-dark);">
+                        <i class="fas fa-shopping-bag"></i> Order Type
+                    </label>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+                        <button type="button" class="order-type-btn active" data-type="dine_in" onclick="selectOrderType('dine_in')">
+                            <i class="fas fa-utensils"></i><br>Dine In
+                        </button>
+                        <button type="button" class="order-type-btn" data-type="takeaway" onclick="selectOrderType('takeaway')">
+                            <i class="fas fa-shopping-bag"></i><br>Takeaway
+                        </button>
+                        <button type="button" class="order-type-btn" data-type="delivery" onclick="selectOrderType('delivery')">
+                            <i class="fas fa-motorcycle"></i><br>Delivery
+                        </button>
+                        <button type="button" class="order-type-btn" data-type="event" onclick="selectOrderType('event')">
+                            <i class="fas fa-glass-cheers"></i><br>Event
+                        </button>
+                    </div>
+                    <input type="hidden" name="order_type" id="order_type" value="dine_in">
+                </div>
+
+                <!-- Table/Event Selection -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;">
+                    <div id="tableSelection">
+                        <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                            <i class="fas fa-table"></i> Select Table
+                        </label>
+                        <select name="table" id="table" class="form-input">
+                            <option value="">Choose Table...</option>
+                            {% for table in tables %}
+                            <option value="{{ table.id }}" {% if table.id in occupied_tables %}disabled{% endif %}>
+                                Table {{ table.table_number }} ({{ table.capacity }} seats) 
+                                {% if table.id in occupied_tables %}[Occupied]{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div id="eventSelection" style="display: none;">
+                        <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                            <i class="fas fa-calendar-check"></i> Select Event
+                        </label>
+                        <select name="event" id="event" class="form-input">
+                            <option value="">Choose Event...</option>
+                            {% for event in events %}
+                            <option value="{{ event.id }}">{{ event.title }} - {{ event.customer_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Customer Information -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;">
+                    <div>
+                        <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                            <i class="fas fa-user"></i> Customer Name (Optional)
+                        </label>
+                        <input type="text" name="customer_name" id="customer_name" class="form-input" placeholder="Enter customer name">
+                    </div>
+                    <div>
+                        <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                            <i class="fas fa-phone"></i> Phone Number (Optional)
+                        </label>
+                        <input type="tel" name="customer_phone" id="customer_phone" class="form-input" placeholder="Enter phone number">
+                    </div>
+                </div>
+
+                <!-- ADD CUSTOM ITEM SECTION -->
+                <div style="background: #f0f9ff; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px dashed #3b82f6;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <label style="font-weight: 600; color: #1e40af; font-size: 16px;">
+                            <i class="fas fa-plus-circle"></i> Add Custom Item (Manual Entry)
+                        </label>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end;">
+                        <div>
+                            <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px;">Item Name</label>
+                            <input type="text" id="customItemName" class="form-input" placeholder="e.g., Special Thali" style="padding: 10px;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px;">Price per Unit</label>
+                            <input type="number" id="customItemPrice" class="form-input" placeholder="₹ 0.00" min="0" step="0.01" style="padding: 10px;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px;">Quantity</label>
+                            <input type="number" id="customItemQty" class="form-input" placeholder="1" min="1" value="1" style="padding: 10px;">
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="addCustomItem(this)" style="padding: 10px 20px;">
+                            <i class="fas fa-plus"></i> Add
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Menu Items Selection (From Database) -->
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 10px;">
+                        <i class="fas fa-hamburger"></i> Add Items from Menu
+                    </label>
+                    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                        <input type="text" id="itemSearch" class="form-input" placeholder="Search menu items..." 
+                               style="flex: 1;" onkeyup="filterMenuItems()">
+                        <select id="categoryFilter" class="form-input" style="width: 200px;" onchange="filterMenuItems()">
+                            <option value="">All Categories</option>
+                            <option value="starter">Starter</option>
+                            <option value="main_course">Main Course</option>
+                            <option value="dessert">Dessert</option>
+                            <option value="beverage">Beverage</option>
+                            <option value="chinese">Chinese</option>
+                            <option value="indian">Indian</option>
+                        </select>
+                    </div>
+
+                    <!-- Menu Items Grid -->
+                    <div id="menuItemsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); 
+                                gap: 15px; max-height: 400px; overflow-y: auto; padding: 10px; background: #f9fafb; border-radius: 10px;">
+                        {% for item in menu_items %}
+                        <div class="menu-item-card" data-category="{{ item.category }}" data-name="{{ item.name|lower }}">
+                            <div style="font-weight: 600; color: var(--text-dark); margin-bottom: 5px;">{{ item.name }}</div>
+                            <div style="font-size: 12px; color: var(--text-light); margin-bottom: 8px;">{{ item.get_category_display }}</div>
+                            <div style="font-size: 18px; font-weight: 700; color: var(--primary-color); margin-bottom: 10px;">
+                                ₹{{ item.price }}
+                            </div>
+                            <button type="button" class="btn btn-primary" style="width: 100%; padding: 8px; font-size: 13px;" 
+                                    onclick="addItemToBill({{ item.id }}, '{{ item.name }}', {{ item.price }})">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                        </div>
+                        {% empty %}
+                        <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: #999;">
+                            <i class="fas fa-inbox" style="font-size: 48px; margin-bottom: 10px; display: block;"></i>
+                            <p>No menu items available. Use custom items above to add items manually.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Selected Items -->
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 10px;">
+                        <i class="fas fa-shopping-cart"></i> Selected Items
+                    </label>
+                    <div id="selectedItems" style="background: #f9fafb; padding: 15px; border-radius: 10px; min-height: 100px;">
+                        <p style="text-align: center; color: #999;">No items added yet</p>
+                    </div>
+                </div>
+
+                <!-- Billing Summary -->
+<div style="background: linear-gradient(135deg, #fef5e7, #fdebd0); padding: 20px; border-radius: 10px; margin-bottom: 25px;">
+    <div style="display: grid; grid-template-columns: 1fr auto; gap: 10px; font-size: 15px;">
+        <div>Subtotal:</div>
+        <div style="font-weight: 600;">₹<span id="subtotalDisplay">0.00</span></div>
+        
+        <!-- UPDATED: Discount Type Toggle -->
+        <div>Discount:</div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <select id="discount_type" name="discount_type" 
+                    style="padding: 5px 10px; border: 1px solid #ddd; border-radius: 5px; background: white;"
+                    onchange="calculateTotal()">
+                <option value="percent">Percentage (%)</option>
+                <option value="amount">Fixed Amount (₹)</option>
+            </select>
+            <input type="number" name="discount" id="discount" value="0" min="0" 
+                   style="width: 100px; padding: 5px; border: 1px solid #ddd; border-radius: 5px;"
+                   onchange="calculateTotal()" step="0.01">
+        </div>
+        
+        <div>Discount Amount:</div>
+        <div style="font-weight: 600; color: var(--danger);">-₹<span id="discountDisplay">0.00</span></div>
+        
+        <div style="font-size: 20px; font-weight: 700; color: var(--primary-color); padding-top: 10px; border-top: 2px solid var(--primary-color);">
+            TOTAL:
+        </div>
+        <div style="font-size: 24px; font-weight: 700; color: var(--primary-color); padding-top: 10px; border-top: 2px solid var(--primary-color);">
+            ₹<span id="totalDisplay">0.00</span>
+        </div>
+    </div>
+</div>
+                <!-- Payment Method -->
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 10px;">
+                        <i class="fas fa-credit-card"></i> Payment Method
+                    </label>
+                    <select name="payment_method" id="payment_method" class="form-input" required>
+                        <option value="">Select Payment Method</option>
+                        <option value="cash">Cash</option>
+                        <option value="card">Card</option>
+                        <option value="upi">UPI</option>
+                        <option value="bank_transfer">Bank Transfer</option>
+                        <option value="credit">Credit (Pay Later)</option>
+                    </select>
+                </div>
+
+                <!-- Hidden field for items -->
+                <input type="hidden" name="items" id="items" value="[]">
+
+                <!-- Submit Buttons -->
+                <div style="display: flex; gap: 15px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1; padding: 15px; font-size: 16px;">
+                        <i class="fas fa-print"></i> Generate Bill & Print
+                    </button>
+                    <button type="button" class="btn btn-secondary" style="padding: 15px;" onclick="clearBill()">
+                        <i class="fas fa-times"></i> Clear
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Quick Actions Sidebar -->
+        <div>
+            <!-- Quick Stats -->
+            <div class="chart-container" style="margin-bottom: 20px;">
+                <div class="chart-title">
+                    <i class="fas fa-info-circle"></i> Quick Info
+                </div>
+                <div style="padding: 10px;">
+                    <div style="margin-bottom: 15px;">
+                        <div style="font-size: 13px; color: #666; margin-bottom: 5px;">Total Items in Cart</div>
+                        <div style="font-size: 24px; font-weight: 700; color: var(--primary-color);" id="cartItemCount">0</div>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <div style="font-size: 13px; color: #666; margin-bottom: 5px;">Current Total</div>
+                        <div style="font-size: 24px; font-weight: 700; color: var(--success);">₹<span id="quickTotal">0.00</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Orders -->
+            <div class="chart-container">
+                <div class="chart-title">
+                    <i class="fas fa-history"></i> Recent Orders
+                </div>
+                <div style="max-height: 300px; overflow-y: auto;">
+                    <p style="text-align: center; color: #999; padding: 20px;">No recent orders</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-input {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: border 0.3s;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+    }
+
+    .order-type-btn {
+        padding: 15px;
+        border: 2px solid #e5e7eb;
+        background: white;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .order-type-btn:hover {
+        border-color: var(--primary-color);
+        background: #fef5e7;
+    }
+
+    .order-type-btn.active {
+        border-color: var(--primary-color);
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .menu-item-card {
+        padding: 15px;
+        background: white;
+        border-radius: 10px;
+        border: 2px solid #e5e7eb;
+        transition: all 0.3s;
+    }
+
+    .menu-item-card:hover {
+        border-color: var(--primary-color);
+        transform: translateY(-3px);
+        box-shadow: 0 4px 12px rgba(211, 84, 0, 0.2);
+    }
+
+    .selected-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px;
+        background: white;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        border-left: 4px solid var(--primary-color);
+    }
+
+    .quantity-control {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .quantity-btn {
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: var(--primary-color);
+        color: white;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    .quantity-btn:hover {
+        background: var(--primary-dark);
+    }
+</style>
+
+<script>
+    let billItems = [];
+    let currentOrderType = 'dine_in';
+    let customItemCounter = 0;
+
+    function selectOrderType(type) {
+        currentOrderType = type;
+        document.getElementById('order_type').value = type;
+        
+        document.querySelectorAll('.order-type-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        document.querySelector(`[data-type="${type}"]`).classList.add('active');
+        
+        if (type === 'event') {
+            document.getElementById('tableSelection').style.display = 'none';
+            document.getElementById('eventSelection').style.display = 'block';
+        } else if (type === 'dine_in') {
+            document.getElementById('tableSelection').style.display = 'block';
+            document.getElementById('eventSelection').style.display = 'none';
+        } else {
+            document.getElementById('tableSelection').style.display = 'none';
+            document.getElementById('eventSelection').style.display = 'none';
+        }
+        
+        calculateTotal();
+    }
+
+    // ADD CUSTOM ITEM FUNCTION
+    function addCustomItem(addBtn) {
+
+        const name = document.getElementById('customItemName').value.trim();
+        const price = parseFloat(document.getElementById('customItemPrice').value);
+        const qty = parseInt(document.getElementById('customItemQty').value) || 1;
+        
+        if (!name) {
+            alert('Please enter item name');
+            return;
+        }
+        
+        if (!price || price <= 0) {
+            alert('Please enter valid price');
+            return;
+        }
+        
+        customItemCounter++;
+        const customId = 'custom_' + customItemCounter;
+        
+        billItems.push({
+            id: customId,
+            name: name,
+            price: price,
+            quantity: qty,
+            isCustom: true
+        });
+        
+        // Clear inputs
+        document.getElementById('customItemName').value = '';
+        document.getElementById('customItemPrice').value = '';
+        document.getElementById('customItemQty').value = '1';
+        
+        updateSelectedItems();
+        calculateTotal();
+        
+        // Show success feedback
+        
+        const originalText = addBtn.innerHTML;
+        addBtn.innerHTML = '<i class="fas fa-check"></i> Added!';
+        addBtn.style.background = '#27ae60';
+        setTimeout(() => {
+            addBtn.innerHTML = originalText;
+            addBtn.style.background = '';
+        }, 1000);
+    }
+
+    function filterMenuItems() {
+        const searchText = document.getElementById('itemSearch').value.toLowerCase();
+        const category = document.getElementById('categoryFilter').value;
+        const items = document.querySelectorAll('.menu-item-card');
+        
+        items.forEach(item => {
+            const itemName = item.dataset.name;
+            const itemCategory = item.dataset.category;
+            
+            const matchesSearch = itemName.includes(searchText);
+            const matchesCategory = !category || itemCategory === category;
+            
+            if (matchesSearch && matchesCategory) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+
+    function addItemToBill(id, name, price) {
+        const existingItem = billItems.find(item => item.id === id && !item.isCustom);
+        
+        if (existingItem) {
+            existingItem.quantity++;
+        } else {
+            billItems.push({
+                id: id,
+                name: name,
+                price: parseFloat(price),
+                quantity: 1,
+                isCustom: false
+            });
+        }
+        
+        updateSelectedItems();
+        calculateTotal();
+    }
+
+    function updateSelectedItems() {
+        const container = document.getElementById('selectedItems');
+        const cartCount = document.getElementById('cartItemCount');
+        
+        if (billItems.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: #999;">No items added yet</p>';
+            cartCount.textContent = '0';
+            return;
+        }
+        
+        cartCount.textContent = billItems.reduce((sum, item) => sum + item.quantity, 0);
+        
+        let html = '';
+        billItems.forEach((item, index) => {
+            html += `
+                <div class="selected-item">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                            ${item.name}
+                            ${item.isCustom ? '<span style="background: #3b82f6; color: white; font-size: 10px; padding: 2px 6px; border-radius: 4px;">CUSTOM</span>' : ''}
+                        </div>
+                        <div style="font-size: 13px; color: #666;">₹${item.price.toFixed(2)} each</div>
+                    </div>
+                    <div class="quantity-control">
+                        <button type="button" class="quantity-btn" onclick="decreaseQuantity(${index})">
+                            <i class="fas fa-minus"></i>
+                        </button>
+                        <span style="font-weight: 600; min-width: 30px; text-align: center;">${item.quantity}</span>
+                        <button type="button" class="quantity-btn" onclick="increaseQuantity(${index})">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div style="font-weight: 700; color: var(--primary-color); min-width: 80px; text-align: right;">
+                        ₹${(item.price * item.quantity).toFixed(2)}
+                    </div>
+                    <button type="button" style="background: none; border: none; color: var(--danger); cursor: pointer; margin-left: 10px;"
+                            onclick="removeItem(${index})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+        document.getElementById('items').value = JSON.stringify(billItems);
+    }
+
+    function increaseQuantity(index) {
+        billItems[index].quantity++;
+        updateSelectedItems();
+        calculateTotal();
+    }
+
+    function decreaseQuantity(index) {
+        if (billItems[index].quantity > 1) {
+            billItems[index].quantity--;
+            updateSelectedItems();
+            calculateTotal();
+        }
+    }
+
+    function removeItem(index) {
+        billItems.splice(index, 1);
+        updateSelectedItems();
+        calculateTotal();
+    }
+
+    function calculateTotal() {
+    let subtotal = 0;
+    billItems.forEach(item => {
+        subtotal += item.price * item.quantity;
+    });
+    
+    // UPDATED: Handle discount type
+    const discountType = document.getElementById('discount_type').value;
+    const discountValue = parseFloat(document.getElementById('discount').value) || 0;
+    
+    let discountAmount = 0;
+    if (discountType === 'percent') {
+        discountAmount = (subtotal * discountValue) / 100;
+    } else {
+        discountAmount = discountValue;
+    }
+    
+    // Make sure discount doesn't exceed subtotal
+    if (discountAmount > subtotal) {
+        discountAmount = subtotal;
+        document.getElementById('discount').value = subtotal.toFixed(2);
+    }
+    
+    // NO TAX AND SERVICE CHARGE
+    const total = subtotal - discountAmount;
+    
+    document.getElementById('subtotalDisplay').textContent = subtotal.toFixed(2);
+    document.getElementById('discountDisplay').textContent = discountAmount.toFixed(2);
+    document.getElementById('totalDisplay').textContent = total.toFixed(2);
+    document.getElementById('quickTotal').textContent = total.toFixed(2);
+}
+
+
+    function clearBill() {
+        if (confirm('Are you sure you want to clear all items?')) {
+            billItems = [];
+            updateSelectedItems();
+            calculateTotal();
+            document.getElementById('discount').value = 0;
+            document.getElementById('customer_name').value = '';
+            document.getElementById('customer_phone').value = '';
+        }
+    }
+
+    document.getElementById('billingForm').addEventListener('submit', function(e) {
+        if (billItems.length === 0) {
+            e.preventDefault();
+            alert('Please add at least one item to the bill!');
+            return;
+        }
+        
+        const paymentMethod = document.getElementById('payment_method').value;
+        if (!paymentMethod) {
+            e.preventDefault();
+            alert('Please select a payment method!');
+            return;
+        }
+    });
+
+
+    document.getElementById('discount_type').addEventListener('change', function() {
+    const discountInput = document.getElementById('discount');
+    if (this.value === 'percent') {
+        discountInput.max = 100;
+        discountInput.placeholder = '%';
+    } else {
+        discountInput.removeAttribute('max');
+        discountInput.placeholder = '₹';
+    }
+    discountInput.value = 0;
+    calculateTotal();
+});
+
+</script>
+{% endblock %}

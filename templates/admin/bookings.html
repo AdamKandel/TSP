@@ -1,0 +1,191 @@
+<!-- templates/admin/bookings.html -->
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrahead %}
+{{ block.super }}
+<link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css' rel='stylesheet' />
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+{% endblock %}
+
+{% block main_content %}
+<div class="bookings-container">
+    <h1 style="font-size: 32px; color: var(--text-dark); margin-bottom: 35px; font-weight: 700;">
+        <i class="fas fa-calendar-alt" style="color: var(--primary-color);"></i> Table Reservations
+    </h1>
+
+    <div style="display: grid; grid-template-columns: 2.5fr 1fr; gap: 25px;">
+        <!-- Calendar View -->
+        <div class="chart-container">
+            <div class="chart-title">
+                <i class="fas fa-calendar"></i> Reservation Calendar
+            </div>
+            <div id='calendar' style="padding: 20px;"></div>
+        </div>
+
+        <!-- Sidebar -->
+        <div>
+            <!-- Today's Reservations -->
+            <div class="chart-container" style="margin-bottom: 20px;">
+                <div class="chart-title">
+                    <i class="fas fa-clock"></i> Today's Reservations
+                </div>
+                <div style="max-height: 300px; overflow-y: auto;">
+                    {% for reservation in today_reservations %}
+                    <div style="padding: 12px; margin-bottom: 10px; background: #fef5e7; border-radius: 8px; border-left: 4px solid var(--primary-color);">
+                        <div style="font-weight: 600; margin-bottom: 5px;">{{ reservation.customer_name }}</div>
+                        <div style="font-size: 13px; color: #666;">
+                            <i class="fas fa-table"></i> Table {{ reservation.table.table_number }} • 
+                            <i class="fas fa-clock"></i> {{ reservation.time|time:"h:i A" }}<br>
+                            <i class="fas fa-users"></i> {{ reservation.guests }} guests
+                        </div>
+                        <div style="margin-top: 8px;">
+                            <span class="badge badge-{% if reservation.status == 'confirmed' %}success{% elif reservation.status == 'pending' %}warning{% else %}info{% endif %}">
+                                {{ reservation.get_status_display }}
+                            </span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p style="text-align: center; color: #999; padding: 30px;">No reservations today</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Quick Add -->
+            <div class="chart-container">
+                <div class="chart-title">
+                    <i class="fas fa-plus-circle"></i> Quick Add
+                </div>
+                <form method="POST"  style="padding: 15px;">
+                    {% csrf_token %}
+                    <div style="margin-bottom: 12px;">
+                        <input type="text" name="customer_name" placeholder="Customer Name" class="form-input" required>
+                    </div>
+                    <div style="margin-bottom: 12px;">
+                        <input type="tel" name="customer_phone" placeholder="Phone Number" class="form-input" required>
+                    </div>
+                    <div style="margin-bottom: 12px;">
+                        <select name="table" class="form-input" required>
+                            <option value="">Select Table</option>
+                            {% for table in tables %}
+                            <option value="{{ table.id }}">Table {{ table.table_number }} ({{ table.capacity }}p)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div style="margin-bottom: 12px;">
+                        <input type="date" name="date" class="form-input" required>
+                    </div>
+                    <div style="margin-bottom: 12px;">
+                        <input type="time" name="time" class="form-input" required>
+                    </div>
+                    <div style="margin-bottom: 12px;">
+                        <input type="number" name="guests" placeholder="Number of Guests" class="form-input" min="1" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                        <i class="fas fa-check"></i> Create Reservation
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- All Reservations Table -->
+    <div class="chart-container" style="margin-top: 25px;">
+        <div class="chart-title">
+            <i class="fas fa-list"></i> All Reservations
+        </div>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead style="background: var(--primary-color); color: white;">
+                    <tr>
+                        <th style="padding: 12px; text-align: left;">ID</th>
+                        <th style="padding: 12px; text-align: left;">Customer</th>
+                        <th style="padding: 12px; text-align: left;">Table</th>
+                        <th style="padding: 12px; text-align: left;">Date & Time</th>
+                        <th style="padding: 12px; text-align: left;">Guests</th>
+                        <th style="padding: 12px; text-align: left;">Status</th>
+                        <th style="padding: 12px; text-align: center;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reservation in reservations %}
+                    <tr style="border-bottom: 1px solid #e5e7eb;">
+                        <td style="padding: 12px; font-weight: 600;">{{ reservation.reservation_id }}</td>
+                        <td style="padding: 12px;">
+                            <div style="font-weight: 600;">{{ reservation.customer_name }}</div>
+                            <div style="font-size: 12px; color: #666;">{{ reservation.customer_phone }}</div>
+                        </td>
+                        <td style="padding: 12px;">Table {{ reservation.table.table_number }}</td>
+                        <td style="padding: 12px;">{{ reservation.date|date:"d M Y" }} - {{ reservation.time|time:"h:i A" }}</td>
+                        <td style="padding: 12px;">{{ reservation.guests }}</td>
+                        <td style="padding: 12px;">
+                            <span class="badge badge-{% if reservation.status == 'confirmed' %}success{% elif reservation.status == 'pending' %}warning{% elif reservation.status == 'completed' %}info{% else %}danger{% endif %}">
+                                {{ reservation.get_status_display }}
+                            </span>
+                        </td>
+                        <td style="padding: 12px; text-align: center;">
+                            <a href="{% url 'admin:owner_dashboard_tablereservation_change' reservation.id %}" 
+                               style="color: var(--primary-color); text-decoration: none; margin: 0 5px;">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="padding: 40px; text-align: center; color: #999;">
+                            No reservations found
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-input {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 14px;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,listWeek'
+            },
+            events: {{ calendar_events|safe }},
+            eventClick: function(info) {
+                const props = info.event.extendedProps;
+                alert(
+                    'Customer: ' + props.customer + '\n' +
+                    'Phone: ' + props.phone + '\n' +
+                    'Guests: ' + props.guests + '\n' +
+                    'Status: ' + props.status
+                );
+            },
+            height: 'auto',
+            eventTimeFormat: {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            }
+        });
+        calendar.render();
+    });
+</script>
+{% endblock %}

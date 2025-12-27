@@ -1,0 +1,357 @@
+<!-- templates/admin/print_bill.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Bill - {{ order.order_id }}</title>
+    <style>
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                margin: 0;
+                padding: 20px;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .bill-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .bill-header {
+            text-align: center;
+            border-bottom: 3px solid #d35400;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .restaurant-name {
+            font-size: 32px;
+            font-weight: bold;
+            color: #d35400;
+            margin-bottom: 10px;
+        }
+
+        .restaurant-details {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .bill-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #fef5e7;
+            border-radius: 8px;
+        }
+
+        .bill-info div {
+            font-size: 14px;
+        }
+
+        .bill-info strong {
+            color: #333;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+
+        .items-table thead {
+            background: #d35400;
+            color: white;
+        }
+
+        .items-table th,
+        .items-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .items-table th {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .items-table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .items-table .text-right {
+            text-align: right;
+        }
+
+        .bill-summary {
+            margin-left: auto;
+            width: 350px;
+            background: #fef5e7;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 14px;
+        }
+
+        .summary-row.total {
+            border-top: 2px solid #d35400;
+            margin-top: 10px;
+            padding-top: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #d35400;
+        }
+
+        .bill-footer {
+            margin-top: 40px;
+            text-align: center;
+            padding-top: 20px;
+            border-top: 2px dashed #ccc;
+        }
+
+        .bill-footer p {
+            font-size: 14px;
+            color: #666;
+            margin: 5px 0;
+        }
+
+        .thank-you {
+            font-size: 20px;
+            font-weight: bold;
+            color: #d35400;
+            margin: 20px 0 10px;
+        }
+
+        .print-buttons {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 10px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-print {
+            background: #d35400;
+            color: white;
+        }
+
+        .btn-print:hover {
+            background: #a04000;
+            transform: translateY(-2px);
+        }
+
+        .btn-back {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-back:hover {
+            background: #4b5563;
+        }
+
+        .payment-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .paid {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="bill-container">
+        <!-- Header -->
+        <div class="bill-header">
+            <div class="restaurant-name">{{ restaurant.name }}</div>
+            <div class="restaurant-details">
+                {{ restaurant.address }}<br>
+                Phone: {{ restaurant.phone }} | Email: {{ restaurant.email }}<br>
+                {% if restaurant.gst_number %}GST: {{ restaurant.gst_number }}{% endif %}
+                {% if restaurant.fssai_number %}| FSSAI: {{ restaurant.fssai_number }}{% endif %}
+            </div>
+        </div>
+
+        <!-- Bill Information -->
+        <div class="bill-info">
+            <div>
+                <strong>Bill No:</strong>
+                <span>{{ order.order_id }}</span>
+            </div>
+            <div>
+                <strong>Date & Time:</strong>
+                <span>{{ order.created_at|date:"d M Y, h:i A" }}</span>
+            </div>
+            <div>
+                <strong>Order Type:</strong>
+                <span style="text-transform: capitalize;">{{ order.get_order_type_display }}</span>
+            </div>
+            <div>
+                <strong>Payment:</strong>
+                <span class="payment-badge {% if order.payment_status == 'paid' %}paid{% else %}pending{% endif %}">
+                    {{ order.get_payment_status_display }}
+                </span>
+            </div>
+            {% if order.customer_name %}
+            <div>
+                <strong>Customer:</strong>
+                <span>{{ order.customer_name }}</span>
+            </div>
+            {% endif %}
+            {% if order.customer_phone %}
+            <div>
+                <strong>Phone:</strong>
+                <span>{{ order.customer_phone }}</span>
+            </div>
+            {% endif %}
+            {% if order.table %}
+            <div>
+                <strong>Table:</strong>
+                <span>Table {{ order.table.table_number }}</span>
+            </div>
+            {% endif %}
+            <div>
+                <strong>Payment Method:</strong>
+                <span style="text-transform: capitalize;">{{ order.get_payment_method_display }}</span>
+            </div>
+        </div>
+
+        <!-- Items Table -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">#</th>
+                    <th>Item</th>
+                    <th class="text-right" style="width: 100px;">Price</th>
+                    <th class="text-right" style="width: 80px;">Qty</th>
+                    <th class="text-right" style="width: 120px;">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.items.all %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ item.menu_item.name }}</td>
+                    <td class="text-right">₹{{ item.unit_price }}</td>
+                    <td class="text-right">{{ item.quantity }}</td>
+                    <td class="text-right" style="font-weight: 600;">₹{{ item.subtotal }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Bill Summary -->
+        <div class="bill-summary">
+            <div class="summary-row">
+                <span>Subtotal:</span>
+                <span>₹{{ order.subtotal }}</span>
+            </div>
+            
+            {% if order.discount_amount > 0 %}
+            <div class="summary-row" style="color: #e74c3c;">
+                <span>Discount:</span>
+                <span>- ₹{{ order.discount_amount }}</span>
+            </div>
+            {% endif %}
+            
+            <div class="summary-row">
+                <span>Tax (5%):</span>
+                <span>₹{{ order.tax_amount }}</span>
+            </div>
+            
+            {% if order.service_charge > 0 %}
+            <div class="summary-row">
+                <span>Service Charge (10%):</span>
+                <span>₹{{ order.service_charge }}</span>
+            </div>
+            {% endif %}
+            
+            <div class="summary-row total">
+                <span>TOTAL:</span>
+                <span>₹{{ order.total_amount }}</span>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="bill-footer">
+            <div class="thank-you">Thank You for Your Visit!</div>
+            <p>Please visit us again</p>
+            <p style="font-style: italic; font-size: 12px; margin-top: 15px;">
+                This is a computer-generated bill and does not require a signature.
+            </p>
+        </div>
+    </div>
+
+    <!-- Print Buttons -->
+    <div class="print-buttons no-print">
+        <button onclick="window.print()" class="btn btn-print">
+            <i class="fas fa-print"></i> Print Bill
+        </button>
+        <button onclick="window.location.href='{% url 'owner_dashboard:bill-printing' %}'" class="btn btn-back">
+            <i class="fas fa-arrow-left"></i> Back to Billing
+        </button>
+        <button onclick="window.close()" class="btn btn-back">
+            <i class="fas fa-times"></i> Close
+        </button>
+    </div>
+
+    <script>
+        // Auto-print when page loads (optional)
+        // window.onload = function() {
+        //     window.print();
+        // }
+    </script>
+</body>
+</html>

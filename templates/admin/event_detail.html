@@ -1,0 +1,244 @@
+<!-- templates/admin/event_detail.html -->
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block main_content %}
+<div class="event-detail-container">
+    <!-- Back Button -->
+    <div style="margin-bottom: 20px;">
+        <a href="{% url 'owner_dashboard:events' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Events
+        </a>
+    </div>
+
+    <!-- Event Header -->
+    <div class="chart-container" style="margin-bottom: 25px;">
+        <div style="display: flex; justify-content: space-between; align-items: start;">
+            <div>
+                <h1 style="font-size: 32px; color: var(--text-dark); margin-bottom: 10px; font-weight: 700;">
+                    {{ event.title }}
+                </h1>
+                <div style="font-size: 16px; color: #666; display: flex; gap: 20px; flex-wrap: wrap;">
+                    <span><i class="fas fa-tag"></i> {{ event.get_event_type_display }}</span>
+                    <span><i class="fas fa-calendar"></i> {{ event.date|date:"d M Y" }}</span>
+                    <span><i class="fas fa-clock"></i> {{ event.start_time|time:"h:i A" }} - {{ event.end_time|time:"h:i A" }}</span>
+                    <span><i class="fas fa-users"></i> {{ event.guests }} Guests</span>
+                </div>
+            </div>
+            <span class="badge badge-{% if event.status == 'completed' %}success{% elif event.status == 'confirmed' %}info{% elif event.status == 'inquiry' %}warning{% else %}danger{% endif %}" 
+                  style="font-size: 16px; padding: 10px 20px;">
+                {{ event.get_status_display }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 25px;">
+        <!-- Left Column -->
+        <div>
+            <!-- Profitability Analysis -->
+            <div class="chart-container" style="margin-bottom: 25px;">
+                <div class="chart-title">
+                    <i class="fas fa-chart-pie"></i> Profitability Analysis
+                </div>
+
+                <div style="background: linear-gradient(135deg, #fef5e7, #fdebd0); padding: 30px; border-radius: 12px;">
+                    <!-- Revenue Section -->
+                    <div style="margin-bottom: 25px;">
+                        <div style="font-size: 14px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">
+                            <i class="fas fa-arrow-down" style="color: #27ae60;"></i> REVENUE
+                        </div>
+                        <div style="display: grid; gap: 10px; padding-left: 20px;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Package Amount:</span>
+                                <span style="font-weight: 600;">₹{{ event.package_amount|floatformat:2 }}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Extra Charges:</span>
+                                <span style="font-weight: 600;">₹{{ event.extra_charges|floatformat:2 }}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Service Charge:</span>
+                                <span style="font-weight: 600;">₹{{ event.service_charge|floatformat:2 }}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 2px solid #ccc; font-size: 18px; font-weight: 700; color: #27ae60;">
+                                <span>TOTAL REVENUE:</span>
+                                <span>₹{{ profit_data.revenue|floatformat:2 }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COGS Section -->
+                    <div style="margin-bottom: 25px;">
+                        <div style="font-size: 14px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">
+                            <i class="fas fa-arrow-up" style="color: #e74c3c;"></i> COSTS (COGS)
+                        </div>
+                        <div style="display: grid; gap: 10px; padding-left: 20px;">
+                            {% for expense in expenses_breakdown %}
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="text-transform: capitalize;">{{ expense.category }}:</span>
+                                <span style="font-weight: 600;">₹{{ expense.total|floatformat:2 }}</span>
+                            </div>
+                            {% endfor %}
+                            <div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 2px solid #ccc; font-size: 18px; font-weight: 700; color: #e74c3c;">
+                                <span>TOTAL COGS:</span>
+                                <span>₹{{ profit_data.cogs|floatformat:2 }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gross Profit -->
+                    <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="font-size: 14px; color: #666; margin-bottom: 5px;">GROSS PROFIT</div>
+                                <div style="font-size: 36px; font-weight: 700; color: var(--primary-color);">
+                                    ₹{{ profit_data.gross_profit|floatformat:2 }}
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 14px; color: #666; margin-bottom: 5px;">MARGIN</div>
+                                <div style="font-size: 32px; font-weight: 700; color: {% if profit_data.gross_margin > 50 %}#27ae60{% elif profit_data.gross_margin > 30 %}#f39c12{% else %}#e74c3c{% endif %};">
+                                    {{ profit_data.gross_margin|floatformat:1 }}%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Margin Indicator -->
+                    <div style="background: white; padding: 15px; border-radius: 10px;">
+                        <div style="height: 30px; background: #e5e7eb; border-radius: 15px; overflow: hidden; position: relative;">
+                            <div style="height: 100%; background: {% if profit_data.gross_margin > 50 %}linear-gradient(90deg, #27ae60, #2ecc71){% elif profit_data.gross_margin > 30 %}linear-gradient(90deg, #f39c12, #f1c40f){% else %}linear-gradient(90deg, #e74c3c, #c0392b){% endif %}; 
+                                        width: {{ profit_data.gross_margin }}%; transition: width 0.5s;"></div>
+                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: 600; color: white; text-shadow: 0 1px 3px rgba(0,0,0,0.3);">
+                                {{ profit_data.gross_margin|floatformat:1 }}% Margin
+                            </div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: #666;">
+                            <span>0%</span>
+                            <span>Good: > 40%</span>
+                            <span>100%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Event Orders -->
+            {% if event_orders %}
+            <div class="chart-container">
+                <div class="chart-title">
+                    <i class="fas fa-receipt"></i> Related Orders
+                </div>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead style="background: #f9fafb;">
+                            <tr>
+                                <th style="padding: 12px; text-align: left;">Order ID</th>
+                                <th style="padding: 12px; text-align: left;">Type</th>
+                                <th style="padding: 12px; text-align: left;">Items</th>
+                                <th style="padding: 12px; text-align: right;">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in event_orders %}
+                            <tr style="border-bottom: 1px solid #e5e7eb;">
+                                <td style="padding: 12px; font-weight: 600;">{{ order.order_id }}</td>
+                                <td style="padding: 12px;">{{ order.get_order_type_display }}</td>
+                                <td style="padding: 12px;">{{ order.items.count }} items</td>
+                                <td style="padding: 12px; text-align: right; font-weight: 700; color: var(--primary-color);">
+                                    ₹{{ order.total_amount|floatformat:2 }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Right Column -->
+        <div>
+            <!-- Customer Information -->
+            <div class="chart-container" style="margin-bottom: 20px;">
+                <div class="chart-title">
+                    <i class="fas fa-user-circle"></i> Customer Details
+                </div>
+                <div style="padding: 15px;">
+                    <div style="margin-bottom: 15px;">
+                        <div style="font-size: 12px; color: #666; margin-bottom: 5px;">Name</div>
+                        <div style="font-weight: 600; font-size: 16px;">{{ event.customer_name }}</div>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <div style="font-size: 12px; color: #666; margin-bottom: 5px;">Phone</div>
+                        <div style="font-weight: 600;">
+                            <i class="fas fa-phone" style="color: var(--primary-color);"></i> 
+                            {{ event.customer_phone }}
+                        </div>
+                    </div>
+                    {% if event.customer_email %}
+                    <div style="margin-bottom: 15px;">
+                        <div style="font-size: 12px; color: #666; margin-bottom: 5px;">Email</div>
+                        <div style="font-weight: 600;">
+                            <i class="fas fa-envelope" style="color: var(--primary-color);"></i> 
+                            {{ event.customer_email }}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Payment Status -->
+            <div class="chart-container" style="margin-bottom: 20px;">
+                <div class="chart-title">
+                    <i class="fas fa-money-bill-wave"></i> Payment Status
+                </div>
+                <div style="padding: 15px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>Total Revenue:</span>
+                        <span style="font-weight: 700;">₹{{ event.total_revenue|floatformat:2 }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>Advance Paid:</span>
+                        <span style="font-weight: 700; color: #27ae60;">₹{{ event.advance_paid|floatformat:2 }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 2px solid #e5e7eb; font-size: 18px;">
+                        <span style="font-weight: 700;">Balance:</span>
+                        <span style="font-weight: 700; color: {% if event.balance_amount > 0 %}#e74c3c{% else %}#27ae60{% endif %};">
+                            ₹{{ event.balance_amount|floatformat:2 }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Requirements -->
+            <div class="chart-container" style="margin-bottom: 20px;">
+                <div class="chart-title">
+                    <i class="fas fa-list-check"></i> Requirements
+                </div>
+                <div style="padding: 15px; font-size: 14px; line-height: 1.8; color: #666;">
+                    {{ event.requirements|linebreaks }}
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="chart-container">
+                <div class="chart-title">
+                    <i class="fas fa-bolt"></i> Quick Actions
+                </div>
+                <div style="padding: 15px; display: flex; flex-direction: column; gap: 10px;">
+                    <a href="{% url 'admin:owner_dashboard_event_change' event.id %}" class="btn btn-primary" style="text-decoration: none; text-align: center;">
+                        <i class="fas fa-edit"></i> Edit Event
+                    </a>
+                    <button onclick="window.print()" class="btn btn-secondary">
+                        <i class="fas fa-print"></i> Print Report
+                    </button>
+                    <a href="{% url 'owner_dashboard:bill-printing' %}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">
+                        <i class="fas fa-receipt"></i> Add Order
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

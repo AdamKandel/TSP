@@ -1,0 +1,120 @@
+{% extends 'userside/base.html' %}
+{% load static %}
+
+{% block title %}Book a Table - MasterCafe{% endblock %}
+
+{% block body_class %}book-page{% endblock %}
+
+{% block content %}
+
+<!-- Book A Table Section -->
+<section id="book-a-table" class="book-a-table section" style="margin-top: 100px;">
+
+  <div class="container section-title" data-aos="fade-up">
+    <h2>RESERVATION</h2>
+    <p>Book a Table</p>
+  </div>
+
+  <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+    <!-- Success/Error Messages -->
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <form action="{% url 'book' %}" method="post" class="django-form">
+      {% csrf_token %}
+      
+      <div class="row gy-4">
+        <div class="col-lg-4 col-md-6">
+          <input type="{{ form.name.field.widget.input_type }}" 
+                 name="{{ form.name.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.name.field.widget.attrs.placeholder }}"
+                 {% if form.name.field.required %}required{% endif %}>
+          {% if form.name.errors %}
+            <div class="text-danger">{{ form.name.errors }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="col-lg-4 col-md-6">
+          <input type="{{ form.email.field.widget.input_type }}" 
+                 name="{{ form.email.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.email.field.widget.attrs.placeholder }}"
+                 {% if form.email.field.required %}required{% endif %}>
+          {% if form.email.errors %}
+            <div class="text-danger">{{ form.email.errors }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="col-lg-4 col-md-6">
+          <input type="{{ form.phone.field.widget.input_type }}" 
+                 name="{{ form.phone.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.phone.field.widget.attrs.placeholder }}"
+                 {% if form.phone.field.required %}required{% endif %}>
+          {% if form.phone.errors %}
+            <div class="text-danger">{{ form.phone.errors }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="col-lg-4 col-md-6">
+          <input type="{{ form.date.field.widget.input_type }}" 
+                 name="{{ form.date.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.date.field.widget.attrs.placeholder }}"
+                 {% if form.date.field.required %}required{% endif %}>
+          {% if form.date.errors %}
+            <div class="text-danger">{{ form.date.errors }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="col-lg-4 col-md-6">
+          <input type="{{ form.time.field.widget.input_type }}" 
+                 name="{{ form.time.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.time.field.widget.attrs.placeholder }}"
+                 {% if form.time.field.required %}required{% endif %}>
+          {% if form.time.errors %}
+            <div class="text-danger">{{ form.time.errors }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="col-lg-4 col-md-6">
+          <input type="{{ form.number_of_people.field.widget.input_type }}" 
+                 name="{{ form.number_of_people.name }}" 
+                 class="form-control" 
+                 placeholder="{{ form.number_of_people.field.widget.attrs.placeholder }}"
+                 {% if form.number_of_people.field.required %}required{% endif %}>
+          {% if form.number_of_people.errors %}
+            <div class="text-danger">{{ form.number_of_people.errors }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="form-group mt-3">
+        <textarea name="{{ form.message.name }}" 
+                  class="form-control" 
+                  rows="{{ form.message.field.widget.attrs.rows }}"
+                  placeholder="{{ form.message.field.widget.attrs.placeholder }}"></textarea>
+        {% if form.message.errors %}
+          <div class="text-danger">{{ form.message.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="text-center mt-3">
+        <button type="submit" class="btn-submit">Book a Table</button>
+      </div>
+    </form>
+
+  </div>
+
+</section>
+
+{% endblock %}

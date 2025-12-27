@@ -1,0 +1,458 @@
+<!-- templates/admin/dashboard.html - FIXED VERSION -->
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block main_content %}
+<div class="dashboard-container">
+    <h1 style="font-size: 32px; color: var(--text-dark); margin-bottom: 35px; font-weight: 700;">
+        <i class="fas fa-chart-line" style="color: var(--primary-color);"></i> Dashboard Overview
+    </h1>
+
+    <!-- ===== TODAY'S METRICS ===== -->
+    <h2 style="font-size: 18px; color: var(--text-light); margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px;">
+        Today's Performance
+    </h2>
+    <div class="dashboard-grid">
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <div>
+                    <div class="stat-card-value">₹{{ today_income|floatformat:0 }}</div>
+                    <div class="stat-card-label">Today's Income</div>
+                </div>
+                <div class="stat-card-icon" style="background: linear-gradient(135deg, #27ae60, #2ecc71);">
+                    <i class="fas fa-rupee-sign"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <div>
+                    <div class="stat-card-value">₹{{ today_expense|floatformat:0 }}</div>
+                    <div class="stat-card-label">Today's Expenses</div>
+                </div>
+                <div class="stat-card-icon" style="background: linear-gradient(135deg, #e74c3c, #c0392b);">
+                    <i class="fas fa-credit-card"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <div>
+                    <div class="stat-card-value">₹{{ today_net_profit|floatformat:0 }}</div>
+                    <div class="stat-card-label">Net Profit Today</div>
+                </div>
+                <div class="stat-card-icon" style="background: linear-gradient(135deg, #3498db, #2980b9);">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <div>
+                    <div class="stat-card-value">{{ today_orders }}</div>
+                    <div class="stat-card-label">Completed Orders</div>
+                </div>
+                <div class="stat-card-icon" style="background: linear-gradient(135deg, #f39c12, #e67e22);">
+                    <i class="fas fa-shopping-bag"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MONTHLY METRICS ===== -->
+    <h2 style="font-size: 18px; color: var(--text-light); margin: 30px 0 20px; text-transform: uppercase; letter-spacing: 1px;">
+        Monthly Overview
+    </h2>
+    <div class="dashboard-grid">
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <div>
+                    <div class="stat-card-value">₹{{ monthly_income|floatformat:0 }}</div>
+                    <div class="stat-card-label">Monthly Income</div>
+                </div>
+                <div class="stat-card-icon" style="background: linear-gradient(135deg, #1abc9c, #16a085);">
+                    <i class="fas fa-calendar-alt"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <div>
+                    <div class="stat-card-value">₹{{ monthly_expense|floatformat:0 }}</div>
+                    <div class="stat-card-label">Monthly Expenses</div>
+                </div>
+                <div class="stat-card-icon" style="background: linear-gradient(135deg, #e67e22, #d35400);">
+                    <i class="fas fa-wallet"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <div>
+                    <div class="stat-card-value">₹{{ monthly_net_profit|floatformat:0 }}</div>
+                    <div class="stat-card-label">Monthly Profit</div>
+                </div>
+                <div class="stat-card-icon" style="background: linear-gradient(135deg, #9b59b6, #8e44ad);">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <div>
+                    <div class="stat-card-value">{{ monthly_orders }}</div>
+                    <div class="stat-card-label">Total Orders</div>
+                </div>
+                <div class="stat-card-icon" style="background: linear-gradient(135deg, #34495e, #2c3e50);">
+                    <i class="fas fa-box"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CHARTS ROW ===== -->
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 25px; margin: 30px 0;">
+        <div class="chart-container">
+            <div class="chart-title">
+                <i class="fas fa-chart-bar"></i> Weekly Sales & Expense Trend (Last 7 Days)
+            </div>
+            <div style="position: relative; height: 350px;">
+                <canvas id="weeklySalesChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title">
+                <i class="fas fa-chart-pie"></i> Order Type Breakdown
+            </div>
+            <div style="position: relative; height: 350px;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== OPERATIONAL ROW ===== -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; margin-bottom: 30px;">
+        <!-- Table Status -->
+        <div class="chart-container">
+            <div class="chart-title">
+                <i class="fas fa-table"></i> Table Status
+            </div>
+            <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="width: 15px; height: 15px; background: #27ae60; border-radius: 50%;"></div>
+                    <span style="font-size: 13px;">Available: {{ table_stats.available }}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="width: 15px; height: 15px; background: #e74c3c; border-radius: 50%;"></div>
+                    <span style="font-size: 13px;">Occupied: {{ table_stats.occupied }}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="width: 15px; height: 15px; background: #f39c12; border-radius: 50%;"></div>
+                    <span style="font-size: 13px;">Reserved: {{ table_stats.reserved }}</span>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 10px;">
+                {% for table in tables %}
+                <div style="aspect-ratio: 1; border-radius: 10px; display: flex; flex-direction: column; 
+                            align-items: center; justify-content: center; color: white; font-weight: bold; cursor: pointer;
+                            transition: transform 0.3s; background: 
+                            {% if table.is_available and not table.is_reserved %}#27ae60
+                            {% elif table.is_reserved %}#f39c12
+                            {% else %}#e74c3c{% endif %};"
+                     onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                    <div style="font-size: 18px;">{{ table.table_number }}</div>
+                    <div style="font-size: 11px;">{{ table.capacity }}p</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Today's Plan -->
+        <div class="chart-container">
+            <div class="chart-title">
+                <i class="fas fa-tasks"></i> Today's Tasks
+                <button class="btn btn-primary" style="margin-left: auto; padding: 6px 12px; font-size: 12px;" onclick="showAddTaskModal()">
+                    <i class="fas fa-plus"></i> Add
+                </button>
+            </div>
+            <div style="max-height: 300px; overflow-y: auto;">
+                {% for task in todays_tasks %}
+                <div style="padding: 12px; margin-bottom: 10px; background: {% if task.is_completed %}#d4edda{% else %}#fff3cd{% endif %}; 
+                            border-left: 4px solid {% if task.priority == 'high' %}#e74c3c{% elif task.priority == 'medium' %}#f39c12{% else %}#3498db{% endif %}; 
+                            border-radius: 8px; display: flex; align-items: start; gap: 10px;">
+                    <input type="checkbox" {% if task.is_completed %}checked{% endif %} 
+                           onchange="toggleTask({{ task.id }})" 
+                           style="margin-top: 2px; width: 18px; height: 18px; cursor: pointer;">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; {% if task.is_completed %}text-decoration: line-through; color: #7f8c8d;{% endif %}">
+                            {{ task.task }}
+                        </div>
+                    </div>
+                    <span class="badge badge-{% if task.priority == 'high' %}danger{% elif task.priority == 'medium' %}warning{% else %}info{% endif %}">
+                        {{ task.get_priority_display }}
+                    </span>
+                </div>
+                {% empty %}
+                <p style="text-align: center; color: #999; padding: 30px;">No tasks for today</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Notifications & Quick Stats -->
+        <div class="chart-container">
+            <div class="chart-title">
+                <i class="fas fa-bell"></i> Recent Notifications
+            </div>
+            <div style="max-height: 300px; overflow-y: auto;">
+                {% for notification in notifications %}
+                <div style="padding: 12px; margin-bottom: 10px; background: #f9fafb; border-radius: 8px; border-left: 4px solid var(--primary-color);">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 5px;">
+                        <span style="font-weight: 600; font-size: 13px;">{{ notification.title }}</span>
+                        <span style="font-size: 11px; color: #999;">{{ notification.created_at|timesince }} ago</span>
+                    </div>
+                    <div style="font-size: 13px; color: #666;">{{ notification.message }}</div>
+                </div>
+                {% empty %}
+                <p style="text-align: center; color: #999; padding: 30px;">No new notifications</p>
+                {% endfor %}
+            </div>
+
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 2px solid #ecf0f1;">
+                <h4 style="font-size: 14px; color: var(--text-dark); margin-bottom: 15px; font-weight: 600;">
+                    <i class="fas fa-info-circle"></i> Quick Stats
+                </h4>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; justify-content: space-between; padding: 8px; background: #f9fafb; border-radius: 6px;">
+                        <span style="font-size: 13px;">Staff Present:</span>
+                        <strong style="color: var(--primary-color);">{{ present_today }}/{{ total_staff }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 8px; background: #f9fafb; border-radius: 6px;">
+                        <span style="font-size: 13px;">Cash Balance:</span>
+                        <strong style="color: var(--success);">₹{{ cash_balance|floatformat:0 }}</strong>
+                    </div>
+                    {% if low_stock_items.count > 0 %}
+                    <div style="display: flex; justify-content: space-between; padding: 8px; background: #fff3cd; border-radius: 6px;">
+                        <span style="font-size: 13px;">Low Stock Items:</span>
+                        <strong style="color: var(--danger);">{{ low_stock_items.count }}</strong>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== UPCOMING EVENTS & LOW STOCK ===== -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;">
+        <!-- Upcoming Events -->
+        <div class="chart-container">
+            <div class="chart-title">
+                <i class="fas fa-calendar-check"></i> Upcoming Events
+            </div>
+            {% if upcoming_events %}
+            <div style="max-height: 300px; overflow-y: auto;">
+                {% for event in upcoming_events %}
+                <div style="padding: 15px; margin-bottom: 12px; background: #f9fafb; border-radius: 10px; border-left: 5px solid var(--primary-color);">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                        <div style="font-weight: 700; color: var(--text-dark); font-size: 15px;">{{ event.title }}</div>
+                        <span class="badge badge-primary">{{ event.get_event_type_display }}</span>
+                    </div>
+                    <div style="font-size: 13px; color: #666; margin-bottom: 5px;">
+                        <i class="fas fa-calendar"></i> {{ event.date|date:"M d, Y" }} at {{ event.start_time|time:"h:i A" }}
+                    </div>
+                    <div style="font-size: 13px; color: #666;">
+                        <i class="fas fa-user"></i> {{ event.customer_name }} • <i class="fas fa-users"></i> {{ event.guests }} guests
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="text-align: center; color: #999; padding: 40px;">No upcoming events</p>
+            {% endif %}
+        </div>
+
+        <!-- Low Stock Alerts -->
+        <div class="chart-container">
+            <div class="chart-title">
+                <i class="fas fa-exclamation-triangle"></i> Low Stock Alerts
+            </div>
+            {% if low_stock_items %}
+            <div style="max-height: 300px; overflow-y: auto;">
+                {% for item in low_stock_items %}
+                <div style="padding: 15px; margin-bottom: 12px; background: #fff3cd; border-radius: 10px; border-left: 5px solid var(--danger);">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-weight: 700; color: var(--text-dark); font-size: 15px;">{{ item.name }}</div>
+                            <div style="font-size: 13px; color: #666; margin-top: 4px;">
+                                Category: {{ item.category }}
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 20px; font-weight: 700; color: var(--danger);">
+                                {{ item.current_stock }} {{ item.unit }}
+                            </div>
+                            <div style="font-size: 11px; color: #666;">Min: {{ item.minimum_stock }}</div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="text-align: center; color: #999; padding: 40px;">
+                <i class="fas fa-check-circle" style="font-size: 48px; color: var(--success); margin-bottom: 10px;"></i><br>
+                All items are well stocked!
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // Weekly Sales Chart - FIXED HEIGHT
+    const ctx1 = document.getElementById('weeklySalesChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'bar',
+        data: {
+            labels: {{ daily_labels|safe }},
+            datasets: [
+                {
+                    label: 'Income',
+                    data: {{ daily_sales_data|safe }},
+                    backgroundColor: 'rgba(39, 174, 96, 0.8)',
+                    borderColor: 'rgba(39, 174, 96, 1)',
+                    borderWidth: 2,
+                    borderRadius: 8
+                },
+                {
+                    label: 'Expenses',
+                    data: {{ daily_expense_data|safe }},
+                    backgroundColor: 'rgba(231, 76, 60, 0.8)',
+                    borderColor: 'rgba(231, 76, 60, 1)',
+                    borderWidth: 2,
+                    borderRadius: 8
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 15,
+                        font: {
+                            size: 12,
+                            family: 'Poppins'
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Category Pie Chart - FIXED HEIGHT
+    const ctx2 = document.getElementById('categoryChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+            labels: {{ category_labels|safe }},
+            datasets: [{
+                data: {{ category_values|safe }},
+                backgroundColor: [
+                    'rgba(211, 84, 0, 0.9)',
+                    'rgba(230, 126, 34, 0.9)',
+                    'rgba(243, 156, 18, 0.9)',
+                    'rgba(52, 152, 219, 0.9)'
+                ],
+                borderWidth: 3,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 15,
+                        font: {
+                            size: 11,
+                            family: 'Poppins'
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Task toggle function
+    async function toggleTask(taskId) {
+        try {
+            const response = await fetch(`/admin/api/task/${taskId}/toggle/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            });
+            const data = await response.json();
+            if (data.status === 'success') {
+                location.reload();
+            }
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    }
+
+    // Add task modal
+    function showAddTaskModal() {
+        const task = prompt('Enter task:');
+        if (!task) return;
+        
+        const priority = prompt('Priority (low/medium/high):', 'medium');
+        
+        fetch('/admin/api/task/add/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: `task=${encodeURIComponent(task)}&priority=${priority}`
+        }).then(() => location.reload());
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,228 @@
+{% extends 'userside/base.html' %}
+{% load static %}
+
+{% block title %}Home - MasterCafe{% endblock %}
+
+{% block body_class %}index-page{% endblock %}
+
+{% block content %}
+
+<!-- Hero Section -->
+<section id="hero" class="hero section dark-background">
+
+  <img src="{% static 'userside/img/hero-bg.jpg' %}" alt="" data-aos="fade-in">
+
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-8 d-flex flex-column align-items-center align-items-lg-start">
+        <h2 data-aos="fade-up" data-aos-delay="100">Welcome to <span>The Silver Palace</span></h2>
+        <p data-aos="fade-up" data-aos-delay="200">Delivering great service for more than 2 years!</p>
+        <div class="d-flex mt-4" data-aos="fade-up" data-aos-delay="300">
+          <a href="{% url 'menu' %}" class="cta-btn">Our Menu</a>
+          <a href="{% url 'book' %}" class="cta-btn">Book a Table</a>
+        </div>
+      </div>
+  
+    </div>
+  </div>
+
+</section><!-- /Hero Section -->
+
+<!-- Menu Preview Section -->
+<section id="menu-preview" class="menu section" style="padding: 40px 0;">
+  
+  <div class="container section-title" data-aos="fade-up">
+    <h2>Menu</h2>
+    <p>Check Our Tasty Menu</p>
+  </div>
+
+  <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+  <div class="container isotope-layout" data-default-filter="*" data-layout="masonry" data-sort="original-order">
+
+    <div class="row" data-aos="fade-up" data-aos-delay="100">
+      <div class="col-lg-12 d-flex justify-content-center">
+        <ul class="menu-filters isotope-filters">
+          <li data-filter="*" class="filter-active">All</li>
+          {% for category in categories %}
+            <li data-filter=".filter-{{ category.slug }}">{{ category.name }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div><!-- Menu Filters -->
+
+    <div class="row isotope-container" data-aos="fade-up" data-aos-delay="200">
+
+      {% for item in menu_items %}
+      <div class="col-lg-6 menu-item isotope-item filter-{{ item.category.slug }}">
+        <img src="{% static item.image %}" class="menu-img" alt="{{ item.name }}">
+        <div class="menu-content">
+          <a href="#">{{ item.name }}</a><span>${{ item.price }}</span>
+        </div>
+        <div class="menu-ingredients">
+          {{ item.description }}
+        </div>
+        {% if not item.is_available %}
+          <div class="badge bg-danger">Sold Out</div>
+        {% endif %}
+      </div><!-- Menu Item -->
+      {% empty %}
+      <div class="col-12 text-center">
+        <p>No menu items available at the moment.</p>
+      </div>
+      {% endfor %}
+
+    </div>
+
+    <div class="text-center mt-4">
+      <a href="{% url 'menu' %}" class="cta-btn">View Full Menu</a>
+    </div>
+
+  </div>
+
+</section><!-- /Menu Preview Section -->
+
+<!-- About Preview Section -->
+<section id="about-preview" class="about section">
+
+  <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+    <div class="row gy-4">
+      <div class="col-lg-6 order-1 order-lg-2">
+        <img src="{% static 'userside/img/about.jpg' %}" class="img-fluid about-img" alt="">
+      </div>
+      <div class="col-lg-6 order-2 order-lg-1 content">
+        <h3>ABOUT THE SILVER PALACE</h3>
+        <p class="fst-italic">
+          The Silver Palace is a modern restaurant and event destination created to serve unforgettable moments.
+          We bring together delicious food, warm hospitality, and a stylish atmosphere for every occasion.
+          Whether it’s a simple meal or a grand celebration, Resturantly is designed to make every moment special.
+        </p>
+        <ul>
+          <li><i class="bi bi-check2-all"></i> <span>A premium dining experience with a wide variety of freshly prepared dishes.</span></li>
+          <li><i class="bi bi-check2-all"></i> <span>A fully equipped event center perfect for birthdays, meetings, and celebrations.</span></li>
+          <li><i class="bi bi-check2-all"></i> <span>Dedicated staff focused on delivering comfort, quality, and exceptional service.</span></li>
+        </ul>
+        <div class="mt-4">
+          <a href="{% url 'about' %}" class="cta-btn">Learn More About Us</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</section><!-- /About Preview Section -->
+
+<!-- Events Preview Section -->
+<section id="events-preview" class="events section">
+
+  <img class="slider-bg" src="{% static 'userside/img/events-bg.jpg' %}" alt="" data-aos="fade-in">
+
+  <div class="container">
+
+    <div class="swiper init-swiper" data-aos="fade-up" data-aos-delay="100">
+      <script type="application/json" class="swiper-config">
+        {
+          "loop": true,
+          "speed": 600,
+          "autoplay": {
+            "delay": 5000
+          },
+          "slidesPerView": "auto",
+          "pagination": {
+            "el": ".swiper-pagination",
+            "type": "bullets",
+            "clickable": true
+          }
+        }
+      </script>
+      <div class="swiper-wrapper">
+
+        <div class="swiper-slide">
+          <div class="row gy-4 event-item">
+            <div class="col-lg-6">
+              <img src="{% static 'userside/img/events-slider/birthday.jpeg' %}" class="img-fluid" alt="">
+            </div>
+            <div class="col-lg-6 pt-4 pt-lg-0 content">
+              <h3>Birthday Parties</h3>
+           
+              <p class="fst-italic">
+                Make your birthday unforgettable with our expert party planning services! From intimate gatherings to large celebrations, we create personalized experiences that will leave you and your guests amazed.
+              </p>
+              <ul>
+                <li><i class="bi bi-check2-circle"></i> <span>Custom Themes: Whether it’s a milestone birthday or a fun celebration, we bring your theme to life.</span></li>
+                <li><i class="bi bi-check2-circle"></i> <span>Creative Decor: Unique decorations and personalized touches to make your party stand out.</span></li>
+                <li><i class="bi bi-check2-circle"></i> <span>Fun & Memorable Activities: We offer engaging entertainment options for all ages.</span></li>
+              </ul>
+              <p>
+                Contact us today to start planning your perfect birthday party!
+              </p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="swiper-slide">
+          <div class="row gy-4 event-item">
+            <div class="col-lg-6">
+              <img src="{% static 'userside/img/events-slider/privateparties.jpeg' %}" class="img-fluid" alt="">
+            </div>
+            <div class="col-lg-6 pt-4 pt-lg-0 content">
+              <h3>Private Parties</h3>
+           
+              <p class="fst-italic">
+                Host an exclusive event that your guests will remember with our tailored private party services. Whether it’s a corporate gathering, anniversary, or casual get-together, we take care of every detail.
+              </p>
+              <ul>
+                <li><i class="bi bi-check2-circle"></i> <span>Exclusive Venues & Ambience: We create the perfect atmosphere, from cozy to luxurious settings.</span></li>
+                <li><i class="bi bi-check2-circle"></i> <span>Personalized Touches: Tailored decor, food, and entertainment to match your style and preferences.</span></li>
+                <li><i class="bi bi-check2-circle"></i> <span>Stress-Free Planning: Let us handle all the logistics so you can focus on enjoying the event.</span></li>
+              </ul>
+              <p>
+                Reach out now to plan your next private event with us!
+              </p>  
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="swiper-pagination"></div>
+    </div>
+
+  </div>
+
+</section><!-- /Events Preview Section -->
+
+<!-- Gallery Preview Section -->
+<section id="gallery-preview" class="gallery section" style="padding: 40px 0;">
+
+  <div class="container section-title" data-aos="fade-up">
+    <h2>Gallery</h2>
+    <p>Some photos from Our Restaurant</p>
+  </div>
+
+  <div class="container-fluid" data-aos="fade-up" data-aos-delay="100">
+
+    <div class="row g-0">
+
+        {% if gallery_images %}
+          {% for image in gallery_images %}
+            <div class="col-lg-3 col-md-4">
+              <div class="gallery-item">
+                <a href="{{ image.image.url }}" class="glightbox" data-gallery="images-gallery">
+                <img src="{{ image.image.url }}" alt="{{ image.title }}" class="img-fluid">
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        {% endif %}
+
+    </div>
+
+    <div class="text-center mt-4">
+      <a href="{% url 'events' %}#gallery" class="cta-btn">View Full Gallery</a>
+    </div>
+
+  </div>
+
+</section><!-- /Gallery Preview Section -->
+
+{% endblock %}

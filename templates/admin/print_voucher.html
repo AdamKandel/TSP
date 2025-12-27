@@ -1,0 +1,371 @@
+<!-- templates/admin/print_voucher.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Payment Voucher - {{ transaction.transaction_id }}</title>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { margin: 0; padding: 15px; }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .voucher-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border: 3px solid #d35400;
+            padding: 0;
+        }
+
+        .voucher-header {
+            background: linear-gradient(135deg, #d35400, #e67e22);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .voucher-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .voucher-subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .voucher-body {
+            padding: 30px;
+        }
+
+        .voucher-number {
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: #d35400;
+            margin-bottom: 25px;
+            padding: 15px;
+            background: #fef5e7;
+            border-radius: 8px;
+        }
+
+        .voucher-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .detail-row {
+            display: flex;
+            padding: 12px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #666;
+            min-width: 150px;
+        }
+
+        .detail-value {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .amount-section {
+            background: #fef5e7;
+            padding: 25px;
+            border-radius: 10px;
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .amount-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .amount-value {
+            font-size: 42px;
+            font-weight: bold;
+            color: #d35400;
+            margin-bottom: 10px;
+        }
+
+        .amount-words {
+            font-size: 14px;
+            color: #333;
+            font-style: italic;
+        }
+
+        .description-section {
+            margin: 25px 0;
+            padding: 20px;
+            background: #f9fafb;
+            border-left: 4px solid #d35400;
+            border-radius: 4px;
+        }
+
+        .description-label {
+            font-weight: 600;
+            color: #d35400;
+            margin-bottom: 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        .description-text {
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .signatures {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 60px;
+            padding-top: 40px;
+            border-top: 2px dashed #ccc;
+        }
+
+        .signature-box {
+            text-align: center;
+        }
+
+        .signature-line {
+            border-top: 2px solid #333;
+            margin: 60px 20px 10px;
+        }
+
+        .signature-label {
+            font-size: 13px;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .voucher-footer {
+            background: #f9fafb;
+            padding: 20px;
+            text-align: center;
+            border-top: 2px solid #e5e7eb;
+        }
+
+        .footer-text {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .type-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .type-income {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .type-expense {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .print-buttons {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-print {
+            background: #d35400;
+            color: white;
+        }
+
+        .btn-print:hover {
+            background: #a04000;
+        }
+
+        .btn-back {
+            background: #6b7280;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="voucher-container">
+        <!-- Header -->
+        <div class="voucher-header">
+            <div class="voucher-title">Payment Voucher</div>
+            <div class="voucher-subtitle">{{ restaurant.name }}</div>
+        </div>
+
+        <div class="voucher-body">
+            <!-- Voucher Number -->
+            <div class="voucher-number">
+                Voucher No: {{ transaction.transaction_id }}
+            </div>
+
+            <!-- Voucher Details -->
+            <div class="voucher-details">
+                <div>
+                    <div class="detail-row">
+                        <div class="detail-label">Type:</div>
+                        <div class="detail-value">
+                            <span class="type-badge type-{{ transaction.transaction_type }}">
+                                {% if transaction.transaction_type == 'income' %}
+                                    PAYMENT IN
+                                {% else %}
+                                    PAYMENT OUT
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Date:</div>
+                        <div class="detail-value">{{ transaction.date|date:"d M Y, h:i A" }}</div>
+                    </div>
+
+                    {% if transaction.transaction_type == 'expense' and transaction.category %}
+                    <div class="detail-row">
+                        <div class="detail-label">Category:</div>
+                        <div class="detail-value" style="text-transform: capitalize;">
+                            {{ transaction.get_category_display }}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <div class="detail-row">
+                        <div class="detail-label">Payment Method:</div>
+                        <div class="detail-value" style="text-transform: capitalize;">
+                            {{ transaction.get_payment_method_display }}
+                        </div>
+                    </div>
+
+                    {% if transaction.transaction_type == 'income' %}
+                    <div class="detail-row">
+                        <div class="detail-label">Received From:</div>
+                        <div class="detail-value">{{ transaction.received_from }}</div>
+                    </div>
+                    {% else %}
+                    <div class="detail-row">
+                        <div class="detail-label">Paid To:</div>
+                        <div class="detail-value">{{ transaction.paid_to }}</div>
+                    </div>
+                    {% endif %}
+
+                    {% if transaction.payment_method == 'cheque' %}
+                    <div class="detail-row">
+                        <div class="detail-label">Cheque No:</div>
+                        <div class="detail-value">{{ transaction.cheque_number }}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Cheque Date:</div>
+                        <div class="detail-value">{{ transaction.cheque_date|date:"d M Y" }}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Bank:</div>
+                        <div class="detail-value">{{ transaction.cheque_bank }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Amount Section -->
+            <div class="amount-section">
+                <div class="amount-label">Amount</div>
+                <div class="amount-value">₹{{ transaction.amount|floatformat:2 }}</div>
+                <div class="amount-words">
+                    (Amount in words: <!-- You can add number-to-words conversion here -->)
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="description-section">
+                <div class="description-label">
+                    <i class="fas fa-file-alt"></i> Description / Purpose
+                </div>
+                <div class="description-text">
+                    {{ transaction.description }}
+                </div>
+            </div>
+
+            <!-- Signatures -->
+            <div class="signatures">
+                <div class="signature-box">
+                    <div class="signature-line"></div>
+                    <div class="signature-label">Prepared By</div>
+                    {% if transaction.created_by %}
+                    <div style="font-size: 12px; margin-top: 5px; color: #999;">
+                        {{ transaction.created_by.get_full_name }}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="signature-box">
+                    <div class="signature-line"></div>
+                    <div class="signature-label">Authorized By</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="voucher-footer">
+            <div class="footer-text">
+                {{ restaurant.address }}<br>
+                Phone: {{ restaurant.phone }} | Email: {{ restaurant.email }}<br>
+                <em>This is a computer-generated voucher and does not require a signature.</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Buttons -->
+    <div class="print-buttons no-print">
+        <button onclick="window.print()" class="btn btn-print">
+            <i class="fas fa-print"></i> Print Voucher
+        </button>
+        <button onclick="window.location.href='{% url 'owner_dashboard:payment-voucher' %}'" class="btn btn-back">
+            <i class="fas fa-arrow-left"></i> Back
+        </button>
+        <button onclick="window.close()" class="btn btn-back">
+            <i class="fas fa-times"></i> Close
+        </button>
+    </div>
+</body>
+</html>

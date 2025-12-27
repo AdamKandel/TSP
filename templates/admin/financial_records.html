@@ -1,0 +1,240 @@
+<!-- templates/admin/financial_records.html - FIXED -->
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block main_content %}
+<div class="records-container">
+    <h1 style="font-size: 32px; color: var(--text-dark); margin-bottom: 35px; font-weight: 700;">
+        <i class="fas fa-file-invoice-dollar" style="color: var(--primary-color);"></i> {{ title }}
+    </h1>
+
+    <!-- Filters Section -->
+    <div class="chart-container" style="margin-bottom: 25px;">
+        <form method="GET" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; align-items: end;">
+            <div>
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                    <i class="fas fa-calendar"></i> From Date
+                </label>
+                <input type="date" name="date_from" value="{{ date_from }}" class="form-input">
+            </div>
+            
+            <div>
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                    <i class="fas fa-calendar"></i> To Date
+                </label>
+                <input type="date" name="date_to" value="{{ date_to }}" class="form-input">
+            </div>
+            
+            <div>
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                    <i class="fas fa-tags"></i> Category
+                </label>
+                <select name="category" class="form-input">
+                    <option value="">All Categories</option>
+                    <option value="salary" {% if request.GET.category == 'salary' %}selected{% endif %}>Salary</option>
+                    <option value="rent" {% if request.GET.category == 'rent' %}selected{% endif %}>Rent</option>
+                    <option value="utilities" {% if request.GET.category == 'utilities' %}selected{% endif %}>Utilities</option>
+                    <option value="maintenance" {% if request.GET.category == 'maintenance' %}selected{% endif %}>Maintenance</option>
+                    <option value="marketing" {% if request.GET.category == 'marketing' %}selected{% endif %}>Marketing</option>
+                    <option value="transport" {% if request.GET.category == 'transport' %}selected{% endif %}>Transport</option>
+                    <option value="vendor_payment" {% if request.GET.category == 'vendor_payment' %}selected{% endif %}>Vendor Payment</option>
+                    <option value="other" {% if request.GET.category == 'other' %}selected{% endif %}>Other</option>
+                </select>
+            </div>
+            
+            <div>
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                    <i class="fas fa-credit-card"></i> Payment Method
+                </label>
+                <select name="payment_method" class="form-input">
+                    <option value="">All Methods</option>
+                    <option value="cash" {% if request.GET.payment_method == 'cash' %}selected{% endif %}>Cash</option>
+                    <option value="card" {% if request.GET.payment_method == 'card' %}selected{% endif %}>Card</option>
+                    <option value="upi" {% if request.GET.payment_method == 'upi' %}selected{% endif %}>UPI</option>
+                    <option value="bank_transfer" {% if request.GET.payment_method == 'bank_transfer' %}selected{% endif %}>Bank Transfer</option>
+                    <option value="cheque" {% if request.GET.payment_method == 'cheque' %}selected{% endif %}>Cheque</option>
+                </select>
+            </div>
+
+            <!-- NEW: Search by Name -->
+            <div>
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                    <i class="fas fa-search"></i> Search by Name
+                </label>
+                <input type="text" name="search_name" value="{{ request.GET.search_name }}" class="form-input" placeholder="Person name...">
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary" style="flex: 1;">
+                    <i class="fas fa-filter"></i> Filter
+                </button>
+                <a href="{% url 'owner_dashboard:financial-records' record_type %}" class="btn btn-secondary" style="text-decoration: none;">
+                    <i class="fas fa-redo"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Summary Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 25px;">
+        <div class="stat-card">
+            <div class="stat-card-value">₹{{ total_amount|floatformat:2|default:"0.00" }}</div>
+            <div class="stat-card-label">Total {{ record_type|title }}</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-card-value">{{ transactions.count }}</div>
+            <div class="stat-card-label">Total Transactions</div>
+        </div>
+        
+        {% if transactions.count > 0 %}
+        <div class="stat-card">
+            <div class="stat-card-value">₹{{ average_amount|floatformat:2|default:"0.00" }}</div>
+            <div class="stat-card-label">Average Amount</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Category Breakdown -->
+    {% if category_breakdown %}
+    <div class="chart-container" style="margin-bottom: 25px;">
+        <div class="chart-title">
+            <i class="fas fa-chart-pie"></i> Category Breakdown
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px;">
+            {% for item in category_breakdown %}
+            <div style="padding: 15px; background: #fef5e7; border-radius: 10px; border-left: 4px solid var(--primary-color);">
+                <div style="font-size: 12px; color: #666; text-transform: uppercase; margin-bottom: 5px;">
+                    {{ item.category|default:"Uncategorized" }}
+                </div>
+                <div style="font-size: 24px; font-weight: 700; color: var(--primary-color);">
+                    ₹{{ item.total|default:"0.00"|floatformat:0 }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Transactions Table -->
+    <div class="chart-container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div class="chart-title" style="margin: 0;">
+                <i class="fas fa-list"></i> Transaction Records
+            </div>
+            <button onclick="exportToExcel()" class="btn btn-primary" style="padding: 8px 16px;">
+                <i class="fas fa-file-excel"></i> Export to Excel
+            </button>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead style="background: var(--primary-color); color: white;">
+                    <tr>
+                        <th style="padding: 12px; text-align: left; font-size: 13px; text-transform: uppercase;">ID</th>
+                        <th style="padding: 12px; text-align: left; font-size: 13px; text-transform: uppercase;">Date</th>
+                        <th style="padding: 12px; text-align: left; font-size: 13px; text-transform: uppercase;">Description</th>
+                        <th style="padding: 12px; text-align: left; font-size: 13px; text-transform: uppercase;">Category</th>
+                        <th style="padding: 12px; text-align: left; font-size: 13px; text-transform: uppercase;">
+                            {% if record_type == 'income' %}Received From{% else %}Paid To{% endif %}
+                        </th>
+                        <th style="padding: 12px; text-align: left; font-size: 13px; text-transform: uppercase;">Payment Method</th>
+                        <th style="padding: 12px; text-align: right; font-size: 13px; text-transform: uppercase;">Amount</th>
+                        <th style="padding: 12px; text-align: center; font-size: 13px; text-transform: uppercase;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in transactions %}
+                    <tr style="border-bottom: 1px solid #e5e7eb;">
+                        <td style="padding: 12px; font-weight: 600;">{{ transaction.transaction_id }}</td>
+                        <td style="padding: 12px;">{{ transaction.date|date:"d M Y" }}</td>
+                        <td style="padding: 12px;">{{ transaction.description|truncatewords:10 }}</td>
+                        <td style="padding: 12px;">
+                            {% if transaction.category %}
+                            <span style="padding: 4px 10px; background: #fef5e7; border-radius: 12px; font-size: 12px;">
+                                {{ transaction.get_category_display }}
+                            </span>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td style="padding: 12px;">
+                            {% if record_type == 'income' %}
+                                {{ transaction.received_from|default:"-" }}
+                            {% else %}
+                                {{ transaction.paid_to|default:"-" }}
+                            {% endif %}
+                        </td>
+                        <td style="padding: 12px; text-transform: capitalize;">
+                            <i class="fas fa-{% if transaction.payment_method == 'cash' %}money-bill-wave{% elif transaction.payment_method == 'card' %}credit-card{% elif transaction.payment_method == 'upi' %}mobile{% elif transaction.payment_method == 'cheque' %}money-check{% else %}university{% endif %}"></i>
+                            {{ transaction.get_payment_method_display }}
+                        </td>
+                        <td style="padding: 12px; text-align: right; font-weight: 700; font-size: 16px; color: var(--primary-color);">
+                            ₹{{ transaction.amount|default:"0.00"|floatformat:2 }}
+                        </td>
+                        <td style="padding: 12px; text-align: center;">
+                            <a href="{% url 'owner_dashboard:print-voucher' transaction.id %}" target="_blank" 
+                               style="color: var(--primary-color); text-decoration: none; margin: 0 5px;" title="Print Voucher">
+                                <i class="fas fa-print"></i>
+                            </a>
+                            <a href="{% url 'admin:owner_dashboard_transaction_change' transaction.id %}" 
+                               style="color: #3b82f6; text-decoration: none; margin: 0 5px;" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" style="padding: 60px; text-align: center; color: #999;">
+                            <i class="fas fa-inbox" style="font-size: 48px; margin-bottom: 15px; display: block;"></i>
+                            No transactions found for the selected filters
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                {% if transactions %}
+                <tfoot style="background: #f9fafb; font-weight: bold;">
+                    <tr>
+                        <td colspan="6" style="padding: 15px; text-align: right; font-size: 16px;">TOTAL:</td>
+                        <td style="padding: 15px; text-align: right; font-size: 20px; color: var(--primary-color);">
+                            ₹{{ total_amount|default:"0.00"|floatformat:2 }}
+                        </td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-input {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 14px;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+    }
+</style>
+
+<script>
+    function exportToExcel() {
+        let table = document.querySelector('table');
+        let html = table.outerHTML;
+        
+        let url = 'data:application/vnd.ms-excel,' + encodeURIComponent(html);
+        let downloadLink = document.createElement("a");
+        downloadLink.href = url;
+        downloadLink.download = '{{ title }}_' + new Date().toISOString().split('T')[0] + '.xls';
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+    }
+</script>
+{% endblock %}
