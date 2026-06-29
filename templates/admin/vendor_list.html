@@ -1,0 +1,190 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block main_content %}
+<div>
+
+    <!-- Page Header -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; flex-wrap:wrap; gap:15px;">
+        <h1 style="font-size:28px; font-weight:700; color:var(--text-dark); display:flex; align-items:center; gap:12px;">
+            <i class="fas fa-truck" style="color:var(--primary-color);"></i>
+            Vendor Management
+        </h1>
+        <a href="{% url 'owner_dashboard:vendor-add' %}" class="btn btn-primary" style="padding:12px 24px; font-size:15px; text-decoration:none;">
+            <i class="fas fa-plus"></i> Add Vendor
+        </a>
+    </div>
+
+    <!-- Django Messages -->
+    {% if messages %}
+    {% for message in messages %}
+    <div style="padding:14px 20px; border-radius:10px; margin-bottom:20px; font-weight:600;
+                background:{% if message.tags == 'success' %}#d4edda; color:#155724;
+                {% elif message.tags == 'error' %}#f8d7da; color:#721c24;
+                {% else %}#d1ecf1; color:#0c5460;{% endif %}">
+        <i class="fas fa-{% if message.tags == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+        {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <!-- Search Bar -->
+    <div class="chart-container" style="padding:20px; margin-bottom:25px;">
+        <form method="GET" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <div style="position:relative; flex:1; min-width:240px;">
+                <i class="fas fa-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#999;"></i>
+                <input type="text" name="search" value="{{ search }}" placeholder="Search by name, business, or phone..."
+                       style="width:100%;padding:12px 12px 12px 42px;border:2px solid #e5e7eb;border-radius:10px;font-size:14px;">
+            </div>
+            <button type="submit" class="btn btn-primary" style="padding:12px 20px;">
+                <i class="fas fa-search"></i> Search
+            </button>
+            {% if search %}
+            <a href="{% url 'owner_dashboard:vendor-list' %}" class="btn btn-secondary" style="text-decoration:none;padding:12px 20px;">
+                <i class="fas fa-times"></i> Clear
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Stats -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:15px; margin-bottom:30px;">
+        <div class="stat-card" style="padding:18px;">
+            <div style="font-size:28px;font-weight:700;color:var(--primary-color);">{{ vendors.count }}</div>
+            <div style="font-size:12px;color:#888;margin-top:3px;text-transform:uppercase;">Total Vendors</div>
+        </div>
+    </div>
+
+    <!-- Vendor Cards Grid -->
+    {% if vendors %}
+    <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:20px;">
+        {% for vendor in vendors %}
+        <div class="vendor-card" style="background:white;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,0.08);
+             overflow:hidden;transition:all 0.3s;border:2px solid transparent;">
+
+            <!-- Card Header -->
+            <div style="background:linear-gradient(135deg,var(--primary-color),var(--secondary-color));
+                        padding:20px; position:relative;">
+                <div style="display:flex; align-items:center; gap:15px;">
+                    <div style="width:54px;height:54px;background:rgba(255,255,255,0.2);border-radius:14px;
+                                display:flex;align-items:center;justify-content:center; flex-shrink:0;">
+                        <i class="fas fa-store" style="font-size:24px;color:white;"></i>
+                    </div>
+                    <div style="min-width:0;">
+                        <div style="font-size:18px;font-weight:700;color:white; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            {{ vendor.name }}
+                        </div>
+                        {% if vendor.business_name %}
+                        <div style="font-size:13px;color:rgba(255,255,255,0.8); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            {{ vendor.business_name }}
+                        </div>
+                        {% endif %}
+                        <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px;">{{ vendor.vendor_id }}</div>
+                    </div>
+                </div>
+                <div style="position:absolute;top:15px;right:15px;width:10px;height:10px;
+                            background:#2ecc71;border-radius:50%;border:2px solid white;"></div>
+            </div>
+
+            <!-- Card Body -->
+            <div style="padding:20px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:15px;">
+                    <div>
+                        <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px;">Phone 1</div>
+                        <div style="font-weight:600;color:var(--text-dark);">
+                            <i class="fas fa-phone" style="color:var(--primary-color);font-size:12px;margin-right:5px;"></i>
+                            {{ vendor.phone }}
+                        </div>
+                    </div>
+                    {% if vendor.phone2 %}
+                    <div>
+                        <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px;">Phone 2</div>
+                        <div style="font-weight:600;color:var(--text-dark);">
+                            <i class="fas fa-phone-alt" style="color:var(--primary-color);font-size:12px;margin-right:5px;"></i>
+                            {{ vendor.phone2 }}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if vendor.pan_number %}
+                    <div>
+                        <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px;">PAN</div>
+                        <div style="font-weight:600;color:var(--text-dark);font-size:13px;">{{ vendor.pan_number }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Financial summary -->
+                <div style="background:#fef5e7;border-radius:10px;padding:12px;margin-bottom:15px;
+                            display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;">
+                    <div>
+                        <div style="font-size:11px;color:#666;">Purchases</div>
+                        <div style="font-weight:700;color:var(--primary-color);font-size:15px;">₹{{ vendor.total_purchases|floatformat:0 }}</div>
+                    </div>
+                    <div style="border-left:1px solid #e0cdb4;border-right:1px solid #e0cdb4;">
+                        <div style="font-size:11px;color:#666;">Paid</div>
+                        <div style="font-weight:700;color:#27ae60;font-size:15px;">₹{{ vendor.total_paid|floatformat:0 }}</div>
+                    </div>
+                    <div>
+                        <div style="font-size:11px;color:#666;">Due</div>
+                        <div style="font-weight:700;color:#e74c3c;font-size:15px;">₹{{ vendor.outstanding_balance|floatformat:0 }}</div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div style="display:flex;gap:8px;">
+                    <a href="{% url 'owner_dashboard:vendor-detail' vendor.id %}"
+                       style="flex:1;text-align:center;padding:10px;background:var(--primary-color);color:white;
+                              border-radius:8px;text-decoration:none;font-weight:600;font-size:13px;">
+                        <i class="fas fa-eye"></i> View
+                    </a>
+                    <a href="{% url 'owner_dashboard:vendor-add' %}?id={{ vendor.id }}"
+                       style="flex:1;text-align:center;padding:10px;background:#3b82f6;color:white;
+                              border-radius:8px;text-decoration:none;font-weight:600;font-size:13px;">
+                        <i class="fas fa-edit"></i> Edit
+                    </a>
+                    <form method="POST" action="{% url 'owner_dashboard:vendor-delete' vendor.id %}"
+                          style="flex:0;" onsubmit="return confirm('Remove {{ vendor.name }}? Their transaction history will be kept.')">
+                        {% csrf_token %}
+                        <button type="submit"
+                                style="padding:10px 14px;background:#fee2e2;color:#dc2626;border:none;
+                                       border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <div style="text-align:center;padding:80px 20px;background:white;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,0.08);">
+        <div style="width:80px;height:80px;background:#f3f4f6;border-radius:50%;margin:0 auto 20px;
+                    display:flex;align-items:center;justify-content:center;">
+            <i class="fas fa-truck" style="font-size:36px;color:#9ca3af;"></i>
+        </div>
+        <h3 style="color:#374151;font-size:20px;margin-bottom:10px;">No Vendors Found</h3>
+        <p style="color:#9ca3af;margin-bottom:25px;">
+            {% if search %}No vendors match "{{ search }}"{% else %}Add your first vendor to get started{% endif %}
+        </p>
+        <a href="{% url 'owner_dashboard:vendor-add' %}" class="btn btn-primary" style="text-decoration:none;padding:12px 28px;">
+            <i class="fas fa-plus"></i> Add First Vendor
+        </a>
+    </div>
+    {% endif %}
+
+</div>
+
+<style>
+.vendor-card:hover {
+    border-color: var(--primary-color) !important;
+    transform: translateY(-5px);
+    box-shadow: 0 8px 30px rgba(211,84,0,0.15) !important;
+}
+@media (max-width: 768px) {
+    [style*="grid-template-columns: repeat(auto-fill,minmax(320px"] {
+        grid-template-columns: 1fr !important;
+    }
+}
+</style>
+{% endblock %}

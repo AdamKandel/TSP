@@ -17,6 +17,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 
 from .models import *
+from .models import Vendor, EventPayment,EventLineItem
 
 
 # Store notifications in session (or use a database model for persistence)
@@ -312,8 +313,30 @@ def purchase_entry_view(request):
     """View to create purchase entries"""
     if request.method == 'POST':
         try:
-            vendor_name = request.POST.get('vendor_name')
-            vendor_phone = request.POST.get('vendor_phone', '')
+            vendor_id = request.POST.get('vendor_id', '').strip()
+            new_vendor_name = request.POST.get('new_vendor_name', '').strip()
+            new_vendor_phone = request.POST.get('new_vendor_phone', '').strip()
+ 
+            vendor = None
+            vendor_name = ''
+            vendor_phone = ''
+ 
+            if vendor_id and vendor_id != 'new':
+                try:
+                    vendor = Vendor.objects.get(id=int(vendor_id))
+                    vendor_name = vendor.name
+                    vendor_phone = vendor.phone
+                except (Vendor.DoesNotExist, ValueError):
+                    pass
+            elif new_vendor_name:
+                vendor = Vendor.objects.create(
+                    name=new_vendor_name,
+                    phone=new_vendor_phone,
+                )
+                vendor_name = vendor.name
+                vendor_phone = vendor.phone
+ 
+ 
             invoice_number = request.POST.get('invoice_number', '')
             purchase_date = request.POST.get('purchase_date')
             payment_method = request.POST.get('payment_method', 'cash')
@@ -344,6 +367,7 @@ def purchase_entry_view(request):
             
             # Create purchase
             purchase = Purchase.objects.create(
+                vendor=vendor,
                 vendor_name=vendor_name,
                 vendor_phone=vendor_phone,
                 invoice_number=invoice_number,
@@ -400,6 +424,7 @@ def purchase_entry_view(request):
                     description=f'Purchase {purchase.purchase_id} - {vendor_name}',
                     paid_to=vendor_name,
                     related_purchase=purchase,
+                    vendor=vendor,
                     created_by=request.user
                 )
             
@@ -419,7 +444,9 @@ def purchase_entry_view(request):
     context = {
         'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
         'inventory_items': inventory_items,
+        'vendors': Vendor.objects.filter(is_active=True).order_by('name'),
     }
+ 
     
     return render(request, 'admin/purchase_entry.html', context)
 
@@ -437,101 +464,70 @@ def print_purchase_view(request, purchase_id):
     return render(request, 'admin/print_purchase.html', context)
 
 # ===================== BILL PRINTING VIEW =====================
-
 @staff_member_required
 def bill_printing_view(request):
     if request.method == 'POST':
         try:
-            order_type = request.POST.get('order_type')
-            table_id = request.POST.get('table', '').strip()
-            event_id = request.POST.get('event', '').strip()
-            customer_name = request.POST.get('customer_name', '').strip()
+            order_type     = request.POST.get('order_type')
+            table_id       = request.POST.get('table', '').strip()
+            event_id       = request.POST.get('event', '').strip()
+            customer_name  = request.POST.get('customer_name', '').strip()
             customer_phone = request.POST.get('customer_phone', '').strip()
             payment_method = request.POST.get('payment_method')
-            
-            # FIXED: Handle both discount percentage and amount
-            discount_type = request.POST.get('discount_type', 'percent')  # 'percent' or 'amount'
-            discount_value = Decimal(request.POST.get('discount', 0))
-            
-            items_data = json.loads(request.POST.get('items', '[]'))
-            
+            discount_type  = request.POST.get('discount_type', 'percent')
+            discount_value = Decimal(request.POST.get('discount', 0) or 0)
+            items_data     = json.loads(request.POST.get('items', '[]'))
+
             if not items_data:
-                messages.error(request, 'Please add at least one item to the bill')
+                messages.error(request, 'Please add at least one item.')
                 return redirect('owner_dashboard:bill-printing')
-            
-            # Calculate subtotal
+
             subtotal = Decimal(0)
-            for item_data in items_data:
-                quantity = int(item_data['quantity'])
-                
-                if isinstance(item_data['id'], str) and item_data['id'].startswith('custom_'):
-                    price = Decimal(str(item_data['price']))
-                    subtotal += price * quantity
-                else:
-                    try:
-                        menu_item = MenuItem.objects.get(id=item_data['id'])
-                        subtotal += menu_item.price * quantity
-                    except MenuItem.DoesNotExist:
-                        continue
-            
-            # FIXED: Calculate discount based on type
+            for item in items_data:
+                subtotal += Decimal(str(item.get('price', 0))) * int(item.get('quantity', 1))
+
             if discount_type == 'percent':
                 discount_amount = (subtotal * discount_value) / 100
-            else:  # amount
-                discount_amount = discount_value
-            
-            # NO TAX AND SERVICE CHARGE
-            tax_amount = Decimal('0')
-            service_charge = Decimal('0')
-            
-            # Handle customer
+            else:
+                discount_amount = min(discount_value, subtotal)
+
+            total_amount = subtotal - discount_amount
+
             customer = None
             if customer_phone:
-                try:
-                    customer, created = Customer.objects.get_or_create(
-                        phone=customer_phone,
-                        defaults={'name': customer_name or 'Walk-in Customer'}
-                    )
-                    if not created and customer_name:
-                        customer.name = customer_name
-                        customer.save()
-                except Exception as e:
-                    print(f"Error creating customer: {e}")
-            
-            # FIXED: Validate foreign keys properly
+                customer, created = Customer.objects.get_or_create(
+                    phone=customer_phone,
+                    defaults={'name': customer_name or 'Walk-in Customer'}
+                )
+                if not created and customer_name:
+                    customer.name = customer_name
+                    customer.save()
+
             table_obj = None
-            if table_id:
-                if table_id.isdigit():
-                    try:
-                        table_obj = Table.objects.get(id=int(table_id))
-                    except Table.DoesNotExist:
-                        print(f"Table with id {table_id} not found")
-                        table_obj = None
-            
+            if table_id and table_id.isdigit():
+                try:
+                    table_obj = Table.objects.get(id=int(table_id))
+                except Table.DoesNotExist:
+                    pass
+
             event_obj = None
-            if event_id:
-                if event_id.isdigit():
-                    try:
-                        event_obj = Event.objects.get(id=int(event_id))
-                    except Event.DoesNotExist:
-                        print(f"Event with id {event_id} not found")
-                        event_obj = None
-            
-            # Calculate total
-            total_amount = subtotal - discount_amount + tax_amount + service_charge
-            
-            # FIXED: Create order with proper foreign keys
+            if event_id and event_id.isdigit():
+                try:
+                    event_obj = Event.objects.get(id=int(event_id))
+                except Event.DoesNotExist:
+                    pass
+
             order = Order.objects.create(
                 order_type=order_type,
                 customer=customer,
                 customer_name=customer_name or 'Walk-in Customer',
                 customer_phone=customer_phone or '',
-                table=table_obj,  # Can be None
-                event=event_obj,  # Can be None
+                table=table_obj,
+                event=event_obj,
                 subtotal=subtotal,
                 discount_amount=discount_amount,
-                tax_amount=tax_amount,
-                service_charge=service_charge,
+                tax_amount=Decimal('0'),
+                service_charge=Decimal('0'),
                 total_amount=total_amount,
                 payment_method=payment_method,
                 payment_status='paid',
@@ -539,131 +535,107 @@ def bill_printing_view(request):
                 completed_at=timezone.now(),
                 created_by=request.user
             )
-            
-            # Create OrderItems
+
+            # ---- THE BUG FIX: custom items now properly saved ----
+            from userside.models import MenuCategory as MC
+            custom_cat = None
+
             for item_data in items_data:
-                quantity = int(item_data['quantity'])
-                
-                if isinstance(item_data['id'], str) and item_data['id'].startswith('custom_'):
-                    # Custom item
-                    item_price = Decimal(str(item_data['price']))
-                    
-                    try:
-                        from userside.models import MenuCategory
-                        custom_category, _ = MenuCategory.objects.get_or_create(
+                qty        = int(item_data.get('quantity', 1))
+                item_id    = str(item_data.get('id', ''))
+                item_name  = item_data.get('name', 'Custom Item')
+                item_price = Decimal(str(item_data.get('price', 0)))
+
+                if item_id.startswith('custom_'):
+                    if custom_cat is None:
+                        custom_cat, _ = MC.objects.get_or_create(
                             name='Custom Items',
                             defaults={'slug': 'custom-items'}
                         )
-                        
-                        custom_item = MenuItem.objects.create(
-                            name=item_data['name'],
-                            category=custom_category,
-                            price=item_price,
-                            cost_price=Decimal('0'),
-                            description='One-time custom item',
-                            is_available=False
-                        )
-                        
-                        OrderItem.objects.create(
-                            order=order,
-                            menu_item=custom_item,
-                            quantity=quantity,
-                            unit_price=item_price,
-                            subtotal=item_price * quantity
-                        )
-                    except Exception as e:
-                        print(f"Error creating custom menu item: {e}")
-                        continue
+                    menu_item = MenuItem.objects.create(
+                        name=item_name,
+                        category=custom_cat,
+                        price=item_price,
+                        description='One-time custom item',
+                        is_available=False
+                    )
+                    OrderItem.objects.create(
+                        order=order, menu_item=menu_item,
+                        quantity=qty, unit_price=item_price,
+                        subtotal=item_price * qty
+                    )
                 else:
-                    # Regular item
                     try:
-                        menu_item = MenuItem.objects.get(id=item_data['id'])
+                        menu_item = MenuItem.objects.get(id=int(item_id))
                         OrderItem.objects.create(
-                            order=order,
-                            menu_item=menu_item,
-                            quantity=quantity,
-                            unit_price=menu_item.price,
-                            subtotal=menu_item.price * quantity
+                            order=order, menu_item=menu_item,
+                            quantity=qty, unit_price=menu_item.price,
+                            subtotal=menu_item.price * qty
                         )
-                    except MenuItem.DoesNotExist:
-                        print(f"MenuItem {item_data['id']} not found")
+                    except (MenuItem.DoesNotExist, ValueError):
                         continue
-            
-            # Update table status if dine-in
+            # ---- END FIX ----
+
             if order_type == 'dine_in' and table_obj:
-                try:
-                    table_obj.is_available = True
-                    table_obj.save()
-                except Exception as e:
-                    print(f"Error updating table: {e}")
-            
-            # Update customer stats
+                table_obj.is_available = True
+                table_obj.save()
+
             if customer:
-                try:
-                    customer.total_orders += 1
-                    customer.total_spent += order.total_amount
-                    customer.save()
-                except Exception as e:
-                    print(f"Error updating customer: {e}")
-            
-            # Create transaction (only if paid)
+                customer.total_orders += 1
+                customer.total_spent  += order.total_amount
+                customer.save()
+
             if payment_method != 'credit':
-                try:
-                    Transaction.objects.create(
-                        transaction_type='income',
+                Transaction.objects.create(
+                    transaction_type='income',
+                    amount=total_amount,
+                    payment_method=payment_method,
+                    description=f'Order {order.order_id}',
+                    received_from=customer_name or 'Walk-in Customer',
+                    related_order=order,
+                    related_event=event_obj,
+                    created_by=request.user
+                )
+                if event_obj:
+                    EventPayment.objects.create(
+                        event=event_obj,
                         amount=total_amount,
                         payment_method=payment_method,
-                        description=f'Order {order.order_id}',
-                        received_from=customer_name or 'Walk-in Customer',
-                        related_order=order,
-                        created_by=request.user
+                        payment_date=timezone.now().date(),
+                        notes=f'From Bill {order.order_id}',
+                        created_by=request.user,
                     )
-                except Exception as e:
-                    print(f"Error creating transaction: {e}")
-            
-            # Create notification
-            try:
-                Notification.objects.create(
-                    notification_type='order',
-                    title='New Order Completed',
-                    message=f'Order {order.order_id} - ₹{order.total_amount}',
-                    related_order=order
-                )
-            except Exception as e:
-                print(f"Error creating notification: {e}")
-            
-            messages.success(request, f'Bill created successfully: {order.order_id}')
+                    event_obj.advance_paid += total_amount
+                    event_obj.save()
+
+            messages.success(request, f'Bill created: {order.order_id}')
             return redirect('owner_dashboard:print-bill', order_id=order.id)
-            
+
         except Exception as e:
-            print(f"Error in bill_printing_view: {e}")
-            import traceback
-            traceback.print_exc()
-            messages.error(request, f'Error creating bill: {str(e)}')
+            import traceback; traceback.print_exc()
+            messages.error(request, f'Error: {str(e)}')
             return redirect('owner_dashboard:bill-printing')
-    
-    # GET request
-    menu_items = MenuItem.objects.filter(is_available=True).order_by('category', 'name')
-    tables = Table.objects.all().order_by('table_number')
-    events = Event.objects.filter(
-        date=timezone.now().date(),
-        status='confirmed'
-    )
-    
+
+    from userside.models import MenuCategory
+    menu_items      = MenuItem.objects.filter(is_available=True).order_by('category', 'name')
+    menu_categories = MenuCategory.objects.all()
+    tables          = Table.objects.all().order_by('table_number')
+    events          = Event.objects.filter(
+        date__gte=timezone.now().date() - timedelta(days=1),
+        status__in=['confirmed', 'inquiry']
+    ).order_by('date')
     occupied_tables = Order.objects.filter(
-        status__in=['pending', 'preparing'],
-        table__isnull=False
+        status__in=['pending', 'preparing'], table__isnull=False
     ).values_list('table_id', flat=True)
-    
+
     context = {
         'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
-        'menu_items': menu_items,
-        'tables': tables,
-        'events': events,
+        'menu_items': menu_items, 'menu_categories': menu_categories,
+        'tables': tables, 'events': events,
         'occupied_tables': list(occupied_tables),
     }
-    
     return render(request, 'admin/bill_printing.html', context)
+
 
 
 @staff_member_required
@@ -695,6 +667,16 @@ def payment_voucher_view(request):
         cheque_date = request.POST.get('cheque_date', None)
         cheque_bank = request.POST.get('cheque_bank', '')
         
+        vendor_id = request.POST.get('vendor_id', '').strip()
+        vendor = None
+        if vendor_id:
+            try:
+                vendor = Vendor.objects.get(id=vendor_id)
+                if not paid_to:
+                    paid_to = vendor.name
+            except Vendor.DoesNotExist:
+                pass
+ 
         transaction = Transaction.objects.create(
             transaction_type=transaction_type,
             category=category if transaction_type == 'expense' else None,
@@ -706,15 +688,17 @@ def payment_voucher_view(request):
             cheque_number=cheque_number,
             cheque_date=cheque_date if cheque_date else None,
             cheque_bank=cheque_bank,
+            vendor=vendor,
             created_by=request.user
         )
-        
+ 
         return redirect('owner_dashboard:print-voucher', transaction_id=transaction.id)
     
     context = {
-        'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
-    }
-    
+    'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
+    'vendors': Vendor.objects.filter(is_active=True).order_by('name'),
+}
+
     return render(request, 'admin/payment_voucher.html', context)
 
 @staff_member_required
@@ -859,48 +843,373 @@ def bookings_view(request):
 # ===================== EVENT HISTORY VIEW =====================
 
 @staff_member_required
-def event_history_view(request):
-    events = Event.objects.all().order_by('-date')
-    
-    events_with_profit = []
-    for event in events:
-        profit_data = event.calculate_profit()
-        events_with_profit.append({
-            'event': event,
-            'profit_data': profit_data
-        })
-    
+def events_view(request):
+    today         = timezone.now().date()
+    status_filter = request.GET.get('status', '')
+    search        = request.GET.get('search', '')
+    events = Event.objects.all()
+    if status_filter:
+        events = events.filter(status=status_filter)
+    if search:
+        events = events.filter(
+            Q(title__icontains=search) | Q(customer_name__icontains=search) |
+            Q(customer_phone__icontains=search) | Q(event_id__icontains=search)
+        )
     context = {
         'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
-        'events_with_profit': events_with_profit,
+        'upcoming':      events.filter(date__gte=today, status__in=['inquiry','confirmed']).order_by('date'),
+        'ongoing':       events.filter(date=today, status='confirmed'),
+        'completed':     events.filter(status='completed').order_by('-date'),
+        'all_events':    events.order_by('-date'),
+        'status_filter': status_filter,
+        'search':        search,
+        'today':         today,
     }
-    
     return render(request, 'admin/event_history.html', context)
+
+
+@staff_member_required
+def event_add_view(request):
+    if request.method == 'POST':
+        try:
+            data           = request.POST
+            customer_name  = data.get('customer_name', '').strip()
+            customer_phone = data.get('customer_phone', '').strip()
+            event_type     = data.get('event_type')
+            title          = data.get('title', '').strip() or f"{customer_name}'s {event_type.replace('_',' ').title()}"
+            total_cost     = Decimal(data.get('total_cost', '0') or '0')
+            advance_paid   = Decimal(data.get('advance_paid', '0') or '0')
+            payment_method = data.get('payment_method', 'cash')
+            venue          = data.get('venue', '')
+            notes          = data.get('notes', '')
+
+            customer = None
+            if customer_phone:
+                customer, _ = Customer.objects.get_or_create(
+                    phone=customer_phone, defaults={'name': customer_name}
+                )
+
+            event = Event.objects.create(
+                title=title, event_type=event_type,
+                customer=customer,
+                customer_name=customer_name, customer_phone=customer_phone,
+                date=data.get('event_date'),
+                start_time=data.get('start_time', '09:00'),
+                end_time=data.get('end_time', '22:00'),
+                guests=int(data.get('guests', 50) or 50),
+                package_amount=total_cost,
+                extra_charges=Decimal('0'), service_charge=Decimal('0'),
+                advance_paid=advance_paid,
+                requirements=f"Venue: {venue}\n\n{notes}",
+                status='confirmed', created_by=request.user,
+            )
+            if advance_paid > 0:
+                EventPayment.objects.create(
+                    event=event, amount=advance_paid,
+                    payment_method=payment_method,
+                    payment_date=timezone.now().date(),
+                    notes='Advance payment at booking',
+                    created_by=request.user,
+                )
+            messages.success(request, f'Event "{event.title}" created!')
+            return redirect('owner_dashboard:event-detail', event_id=event.id)
+        except Exception as e:
+            import traceback; traceback.print_exc()
+            messages.error(request, f'Error: {str(e)}')
+
+    context = {
+        'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
+        'event_types': Event.EVENT_TYPES,
+    }
+    return render(request, 'admin/event_form.html', context)
+
+
+@staff_member_required
+def event_edit_view(request, event_id):
+    event = get_object_or_404(Event, id=event_id)
+    if request.method == 'POST':
+        try:
+            d = request.POST
+            event.customer_name  = d.get('customer_name', event.customer_name)
+            event.customer_phone = d.get('customer_phone', event.customer_phone)
+            event.title          = d.get('title', event.title)
+            event.event_type     = d.get('event_type', event.event_type)
+            event.date           = d.get('event_date', str(event.date))
+            event.start_time     = d.get('start_time', str(event.start_time))
+            event.end_time       = d.get('end_time', str(event.end_time))
+            event.guests         = int(d.get('guests', event.guests) or event.guests)
+            event.package_amount = Decimal(d.get('total_cost', str(event.package_amount)) or str(event.package_amount))
+            event.status         = d.get('status', event.status)
+            event.requirements   = d.get('notes', event.requirements)
+            event.save()
+            messages.success(request, 'Event updated!')
+            return redirect('owner_dashboard:event-detail', event_id=event.id)
+        except Exception as e:
+            messages.error(request, f'Error: {str(e)}')
+
+    context = {
+        'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
+        'event': event, 'event_types': Event.EVENT_TYPES,
+        'status_choices': Event.STATUS_CHOICES, 'is_edit': True,
+    }
+    return render(request, 'admin/event_form.html', context)
 
 @staff_member_required
 def event_detail_view(request, event_id):
+    """Full event ledger — items, payments, expenses, profit/loss."""
     event = get_object_or_404(Event, id=event_id)
-    
-    profit_data = event.calculate_profit()
-    
-    event_transactions = Transaction.objects.filter(related_event=event)
-    
-    expenses_breakdown = EventExpense.objects.filter(event=event).values('category').annotate(
-        total=Sum('amount')
-    )
-    
-    event_orders = Order.objects.filter(event=event)
-    
+ 
+    payments       = EventPayment.objects.filter(event=event).order_by('-payment_date')
+    orders         = Order.objects.filter(event=event).order_by('-created_at')
+    event_expenses = EventExpense.objects.filter(event=event).order_by('-id')
+    line_items     = EventLineItem.objects.filter(event=event)
+ 
+    # Items total = what customer should pay (from line items)
+    items_total = line_items.aggregate(t=Sum('total'))['t'] or Decimal('0')
+ 
+    # Payments received
+    total_received = payments.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+ 
+    # Internal expenses (not shown to customer)
+    total_expenses = event_expenses.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+ 
+    # Balance due to customer = items total - received
+    total_due = items_total - total_received
+ 
+    # Profit = items total - internal expenses
+    profit = items_total - total_expenses
+    profit_margin = (profit / items_total * 100) if items_total > 0 else Decimal('0')
+ 
     context = {
         'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
-        'event': event,
-        'profit_data': profit_data,
-        'event_transactions': event_transactions,
-        'expenses_breakdown': expenses_breakdown,
-        'event_orders': event_orders,
+        'event':           event,
+        'payments':        payments,
+        'orders':          orders,
+        'event_expenses':  event_expenses,
+        'line_items':      line_items,
+        'items_total':     items_total,
+        'total_received':  total_received,
+        'total_due':       total_due,
+        'total_expenses':  total_expenses,
+        'profit':          profit,
+        'profit_margin':   profit_margin,
+        'today':           timezone.now().date(),
     }
-    
     return render(request, 'admin/event_detail.html', context)
+
+@staff_member_required
+def event_add_payment(request, event_id):
+    event = get_object_or_404(Event, id=event_id)
+    if request.method == 'POST':
+        try:
+            amount = Decimal(request.POST.get('amount', '0') or '0')
+            EventPayment.objects.create(
+                event=event, amount=amount,
+                payment_method=request.POST.get('payment_method', 'cash'),
+                payment_date=request.POST.get('payment_date', str(timezone.now().date())),
+                notes=request.POST.get('notes', ''),
+                created_by=request.user,
+            )
+            event.advance_paid += amount
+            event.save()
+            messages.success(request, f'Payment of Rs.{amount} recorded!')
+        except Exception as e:
+            messages.error(request, f'Error: {str(e)}')
+    return redirect('owner_dashboard:event-detail', event_id=event_id)
+
+
+@staff_member_required
+def event_add_expense_view(request, event_id):
+    event = get_object_or_404(Event, id=event_id)
+    if request.method == 'POST':
+        try:
+            EventExpense.objects.create(
+                event=event,
+                category=request.POST.get('category', 'other'),
+                description=request.POST.get('description', ''),
+                amount=Decimal(request.POST.get('amount', '0') or '0'),
+            )
+            messages.success(request, 'Expense added!')
+        except Exception as e:
+            messages.error(request, f'Error: {str(e)}')
+    return redirect('owner_dashboard:event-detail', event_id=event_id)
+
+
+@staff_member_required
+def event_add_lineitem(request, event_id):
+    """Add a chargeable line item to an event."""
+    event = get_object_or_404(Event, id=event_id)
+    if request.method == 'POST':
+        try:
+            category    = request.POST.get('category', 'other')
+            description = request.POST.get('description', '').strip()
+            quantity    = Decimal(request.POST.get('quantity', '1') or '1')
+            unit        = request.POST.get('unit', 'pcs').strip()
+            unit_price  = Decimal(request.POST.get('unit_price', '0') or '0')
+            notes       = request.POST.get('notes', '').strip()
+ 
+            if not description:
+                messages.error(request, 'Description is required.')
+                return redirect('owner_dashboard:event-detail', event_id=event_id)
+ 
+            if unit_price <= 0:
+                messages.error(request, 'Please enter a valid price.')
+                return redirect('owner_dashboard:event-detail', event_id=event_id)
+ 
+            EventLineItem.objects.create(
+                event=event,
+                category=category,
+                description=description,
+                quantity=quantity,
+                unit=unit,
+                unit_price=unit_price,
+                notes=notes,
+            )
+            messages.success(request, f'Item "{description}" added successfully.')
+ 
+        except Exception as e:
+            messages.error(request, f'Error adding item: {str(e)}')
+ 
+    return redirect('owner_dashboard:event-detail', event_id=event_id)
+ 
+ 
+@staff_member_required
+def event_lineitem_delete(request, event_id, item_id):
+    """Delete a line item from an event."""
+    item = get_object_or_404(EventLineItem, id=item_id, event_id=event_id)
+    if request.method == 'POST':
+        item.delete()
+        messages.success(request, 'Item removed.')
+    return redirect('owner_dashboard:event-detail', event_id=event_id)
+ 
+ 
+@staff_member_required
+def event_invoice_view(request, event_id):
+    """Generate printable final invoice for an event."""
+    event      = get_object_or_404(Event, id=event_id)
+    line_items = EventLineItem.objects.filter(event=event)
+    payments   = EventPayment.objects.filter(event=event).order_by('payment_date')
+    restaurant = Restaurant.objects.first()
+ 
+    items_total = line_items.aggregate(t=Sum('total'))['t'] or Decimal('0')
+    total_received = payments.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+    balance_due = items_total - total_received
+ 
+    context = {
+        'event':          event,
+        'line_items':     line_items,
+        'payments':       payments,
+        'restaurant':     restaurant,
+        'items_total':    items_total,
+        'total_received': total_received,
+        'balance_due':    balance_due,
+    }
+    return render(request, 'admin/event_invoice.html', context)
+ 
+
+@staff_member_required
+def vendor_list_view(request):
+    """List all active vendors with search."""
+    search = request.GET.get('search', '')
+    vendors = Vendor.objects.filter(is_active=True)
+    if search:
+        vendors = vendors.filter(
+            Q(name__icontains=search) |
+            Q(business_name__icontains=search) |
+            Q(phone__icontains=search) |
+            Q(phone2__icontains=search)
+        )
+    context = {
+        'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
+        'vendors': vendors,
+        'search': search,
+    }
+    return render(request, 'admin/vendor_list.html', context)
+ 
+ 
+@staff_member_required
+def vendor_add_view(request):
+    """Add or edit a vendor — same form handles both."""
+    vendor_id = request.GET.get('id') or request.POST.get('vendor_id_edit')
+    vendor = get_object_or_404(Vendor, id=vendor_id) if vendor_id else None
+ 
+    if request.method == 'POST':
+        fields = ['name', 'business_name', 'phone', 'phone2',
+                  'pan_number', 'bank_account', 'bank_name',
+                  'address', 'notes']
+        data = {f: request.POST.get(f, '').strip() for f in fields}
+ 
+        if not data['name'] or not data['phone']:
+            messages.error(request, 'Vendor name and phone are required.')
+            return render(request, 'admin/vendor_form.html', {
+                'vendor': vendor,
+                'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
+            })
+ 
+        if vendor:
+            for key, value in data.items():
+                setattr(vendor, key, value)
+            vendor.save()
+            messages.success(request, f'Vendor "{vendor.name}" updated successfully!')
+        else:
+            vendor = Vendor.objects.create(**data)
+            messages.success(request, f'Vendor "{vendor.name}" added successfully!')
+ 
+        return redirect('owner_dashboard:vendor-list')
+ 
+    context = {
+        'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
+        'vendor': vendor,
+    }
+    return render(request, 'admin/vendor_form.html', context)
+ 
+ 
+@staff_member_required
+def vendor_delete_view(request, vendor_id):
+    """Soft-delete — keeps history intact, just hides from active list."""
+    vendor = get_object_or_404(Vendor, id=vendor_id)
+    if request.method == 'POST':
+        vendor.is_active = False
+        vendor.save()
+        messages.success(request, f'Vendor "{vendor.name}" removed.')
+    return redirect('owner_dashboard:vendor-list')
+ 
+ 
+@staff_member_required
+def vendor_detail_view(request, vendor_id):
+    """
+    Full vendor profile — shows EVERY transaction:
+    purchases made from them + standalone payment vouchers
+    paid to them.
+    """
+    vendor = get_object_or_404(Vendor, id=vendor_id)
+ 
+    purchases = Purchase.objects.filter(vendor=vendor).order_by('-purchase_date')
+ 
+    voucher_payments = Transaction.objects.filter(
+        vendor=vendor, transaction_type='expense', related_purchase__isnull=True
+    ).order_by('-date')
+ 
+    context = {
+        'restaurant_name': Restaurant.objects.first().name if Restaurant.objects.exists() else 'My Restaurant',
+        'vendor': vendor,
+        'purchases': purchases,
+        'voucher_payments': voucher_payments,
+    }
+    return render(request, 'admin/vendor_detail.html', context)
+ 
+ 
+@staff_member_required
+def vendor_api(request):
+    """JSON endpoint — used by dropdowns to fetch vendor list/details."""
+    vendors = Vendor.objects.filter(is_active=True).values(
+        'id', 'name', 'business_name', 'phone'
+    )
+    return JsonResponse({'vendors': list(vendors)})
+ 
+
+
+
 
 # ===================== AI CHATBOT API =====================
 

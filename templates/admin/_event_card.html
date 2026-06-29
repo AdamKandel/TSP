@@ -1,0 +1,93 @@
+<div style="background:white; border-radius:15px; box-shadow:0 4px 15px rgba(0,0,0,0.07);
+            overflow:hidden; transition:all 0.3s; border:2px solid transparent; cursor:pointer;"
+     onclick="window.location.href='{% url 'owner_dashboard:event-detail' event.id %}'"
+     onmouseover="this.style.borderColor='var(--primary-color)'; this.style.transform='translateY(-4px)'; this.style.boxShadow='0 8px 25px rgba(211,84,0,0.15)';"
+     onmouseout="this.style.borderColor='transparent'; this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(0,0,0,0.07)';">
+
+    <!-- Status colour bar on top -->
+    <div style="height:5px; background:
+        {% if event.status == 'confirmed' %}#10b981
+        {% elif event.status == 'completed' %}#3b82f6
+        {% elif event.status == 'cancelled' %}#ef4444
+        {% else %}#f59e0b{% endif %};"></div>
+
+    <div style="padding:20px;">
+
+        <!-- Title row -->
+        <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:14px; gap:10px;">
+            <div style="flex:1; min-width:0;">
+                <div style="font-size:18px; font-weight:700; color:var(--text-dark);
+                            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    {{ event.title }}
+                </div>
+                <div style="font-size:12px; color:#888; margin-top:2px;">{{ event.event_id }}</div>
+            </div>
+            <span style="padding:5px 13px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap;
+                {% if event.status == 'confirmed' %}background:#d1fae5; color:#065f46;
+                {% elif event.status == 'completed' %}background:#dbeafe; color:#1e40af;
+                {% elif event.status == 'cancelled' %}background:#fee2e2; color:#991b1b;
+                {% else %}background:#fef3c7; color:#92400e;{% endif %}">
+                {% if event.status == 'confirmed' %}✓ Confirmed
+                {% elif event.status == 'completed' %}✓ Completed
+                {% elif event.status == 'cancelled' %}✗ Cancelled
+                {% else %}⏳ Inquiry{% endif %}
+            </span>
+        </div>
+
+        <!-- Info grid -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:15px; font-size:13px;">
+            <div style="display:flex; align-items:center; gap:7px; color:#555;">
+                <i class="fas fa-user" style="color:var(--primary-color); width:14px; text-align:center;"></i>
+                <span style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    {{ event.customer_name }}
+                </span>
+            </div>
+            <div style="display:flex; align-items:center; gap:7px; color:#555;">
+                <i class="fas fa-phone" style="color:var(--primary-color); width:14px; text-align:center;"></i>
+                {{ event.customer_phone }}
+            </div>
+            <div style="display:flex; align-items:center; gap:7px; color:#555;">
+                <i class="fas fa-calendar" style="color:var(--primary-color); width:14px; text-align:center;"></i>
+                <span style="font-weight:600;">{{ event.date|date:"d M Y" }}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:7px; color:#555;">
+                <i class="fas fa-users" style="color:var(--primary-color); width:14px; text-align:center;"></i>
+                {{ event.guests }} Guests
+            </div>
+            <div style="display:flex; align-items:center; gap:7px; color:#555;">
+                <i class="fas fa-tag" style="color:var(--primary-color); width:14px; text-align:center;"></i>
+                {{ event.get_event_type_display }}
+            </div>
+            <div style="display:flex; align-items:center; gap:7px; color:#555;">
+                <i class="fas fa-clock" style="color:var(--primary-color); width:14px; text-align:center;"></i>
+                {{ event.start_time|time:"g:i A" }}
+            </div>
+        </div>
+
+        <!-- Financial summary bar -->
+        <div style="background:#f9fafb; border-radius:10px; padding:12px;">
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; text-align:center;">
+                <div>
+                    <div style="font-size:10px; color:#999; text-transform:uppercase; letter-spacing:0.5px;">Total</div>
+                    <div style="font-size:15px; font-weight:700; color:var(--primary-color);">
+                        ₹{{ event.total_revenue|floatformat:0 }}
+                    </div>
+                </div>
+                <div style="border-left:1px solid #e5e7eb; border-right:1px solid #e5e7eb;">
+                    <div style="font-size:10px; color:#999; text-transform:uppercase; letter-spacing:0.5px;">Received</div>
+                    <div style="font-size:15px; font-weight:700; color:#27ae60;">
+                        ₹{{ event.advance_paid|floatformat:0 }}
+                    </div>
+                </div>
+                <div>
+                    <div style="font-size:10px; color:#999; text-transform:uppercase; letter-spacing:0.5px;">Due</div>
+                    <div style="font-size:15px; font-weight:700;
+                        color:{% if event.balance_amount > 0 %}#e74c3c{% else %}#27ae60{% endif %};">
+                        ₹{{ event.balance_amount|floatformat:0 }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

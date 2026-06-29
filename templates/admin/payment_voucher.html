@@ -1,4 +1,3 @@
-<!-- templates/admin/payment_voucher.html -->
 {% extends "admin/base_site.html" %}
 {% load static %}
 
@@ -32,6 +31,34 @@
                         </button>
                     </div>
                     <input type="hidden" name="transaction_type" id="transaction_type" value="expense">
+                </div>
+
+                <!-- VENDOR PAYMENT TOGGLE (only shows for Payment OUT) -->
+                <div id="vendorToggleSection" style="margin-bottom: 25px; background:#eff6ff; padding:18px; border-radius:11px; border:2px dashed #93c5fd;">
+                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:600; color:#1e40af;">
+                        <input type="checkbox" id="isVendorPayment" onchange="toggleVendorDropdown()"
+                               style="width:20px; height:20px; cursor:pointer;">
+                        <i class="fas fa-truck"></i> Is this a Vendor Payment?
+                    </label>
+
+                    <div id="vendorDropdownArea" style="display:none; margin-top:15px;">
+                        <label style="display:block; font-weight:600; margin-bottom:8px; font-size:13px;">
+                            Select Vendor
+                        </label>
+                        <select id="vendor_select" name="vendor_id" class="form-input" onchange="onVendorSelected()">
+                            <option value="">— Choose Vendor —</option>
+                            {% for v in vendors %}
+                            <option value="{{ v.id }}" data-name="{{ v.name }}">
+                                {{ v.name }}{% if v.business_name %} ({{ v.business_name }}){% endif %} — {{ v.phone }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div style="margin-top:8px; font-size:12px; color:#666;">
+                            <a href="{% url 'owner_dashboard:vendor-add' %}" target="_blank" style="color:#3b82f6; text-decoration:none;">
+                                <i class="fas fa-plus-circle"></i> Add a new vendor in a new tab
+                            </a>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Payment Method -->
@@ -74,7 +101,7 @@
                     <label style="display: block; font-weight: 600; margin-bottom: 10px;">
                         <i class="fas fa-rupee-sign"></i> Amount <span style="color: red;">*</span>
                     </label>
-                    <input type="number" name="amount" id="amount" class="form-input" placeholder="Enter amount" 
+                    <input type="number" name="amount" id="amount" class="form-input" placeholder="Enter amount"
                            required min="0" step="0.01" style="font-size: 20px; font-weight: 600;">
                 </div>
 
@@ -110,7 +137,7 @@
                     <label style="display: block; font-weight: 600; margin-bottom: 10px;">
                         <i class="fas fa-align-left"></i> Description <span style="color: red;">*</span>
                     </label>
-                    <textarea name="description" id="description" class="form-input" rows="4" 
+                    <textarea name="description" id="description" class="form-input" rows="4"
                               placeholder="Enter details about this transaction" required></textarea>
                 </div>
 
@@ -119,7 +146,7 @@
                     <label style="display: block; font-weight: 600; margin-bottom: 10px;">
                         <i class="fas fa-paperclip"></i> Attach Receipt/Bill (Optional)
                     </label>
-                    <input type="file" name="receipt_image" id="receipt_image" accept="image/*,.pdf" 
+                    <input type="file" name="receipt_image" id="receipt_image" accept="image/*,.pdf"
                            class="form-input" style="padding: 10px;">
                     <div style="font-size: 12px; color: #666; margin-top: 5px;">
                         Supported formats: JPG, PNG, PDF (Max 5MB)
@@ -154,7 +181,7 @@
                             Use when receiving money: Customer payments, advance payments, loans received, etc.
                         </div>
                     </div>
-                    
+
                     <div style="margin-bottom: 15px;">
                         <div style="font-weight: 600; color: var(--primary-color); margin-bottom: 5px;">
                             📤 Payment OUT (Expense)
@@ -164,31 +191,20 @@
                         </div>
                     </div>
 
-                    <div style="background: #fff3cd; padding: 12px; border-radius: 8px; margin-top: 15px;">
-                        <div style="font-weight: 600; font-size: 13px; margin-bottom: 5px;">
-                            💡 Pro Tip:
+                    <div style="background: #eff6ff; padding: 12px; border-radius: 8px; margin-top: 15px; border:1px solid #93c5fd;">
+                        <div style="font-weight: 600; font-size: 13px; margin-bottom: 5px; color:#1e40af;">
+                            🚚 Vendor Payment:
                         </div>
-                        <div style="font-size: 12px;">
-                            Always attach a photo of the receipt for better record-keeping and audit trails.
+                        <div style="font-size: 12px; color:#333;">
+                            Check "Is this a Vendor Payment?" and select the vendor — it will automatically
+                            be added to that vendor's transaction history.
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Recent Vouchers -->
-            <div class="chart-container">
-                <div class="chart-title">
-                    <i class="fas fa-history"></i> Recent Vouchers
-                </div>
-                <div style="max-height: 300px; overflow-y: auto;">
-                    <p style="text-align: center; color: #999; padding: 20px;">
-                        Recent vouchers will appear here
-                    </p>
-                </div>
-            </div>
-
             <!-- Payment Shortcuts -->
-            <div class="chart-container" style="margin-top: 20px;">
+            <div class="chart-container">
                 <div class="chart-title">
                     <i class="fas fa-bolt"></i> Quick Actions
                 </div>
@@ -201,9 +217,6 @@
                     </button>
                     <button type="button" class="quick-action-btn" onclick="fillTemplate('salary')">
                         <i class="fas fa-money-bill-wave"></i> Staff Salary
-                    </button>
-                    <button type="button" class="quick-action-btn" onclick="fillTemplate('vendor')">
-                        <i class="fas fa-truck"></i> Vendor Payment
                     </button>
                 </div>
             </div>
@@ -282,36 +295,63 @@
         margin-right: 10px;
         color: var(--primary-color);
     }
+
+    @media (max-width: 768px) {
+        [style*="grid-template-columns: 2fr 1fr"] { grid-template-columns: 1fr !important; }
+        [style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
+    }
 </style>
 
 <script>
     function selectTransactionType(type) {
         document.getElementById('transaction_type').value = type;
-        
+
         // Update button styles
         document.querySelectorAll('.transaction-type-btn').forEach(btn => {
             btn.classList.remove('active');
         });
         document.querySelector(`[data-type="${type}"]`).classList.add('active');
-        
+
         // Update labels and fields
         if (type === 'income') {
             document.getElementById('personLabel').textContent = 'Received From';
             document.getElementById('categoryField').style.display = 'none';
+            document.getElementById('vendorToggleSection').style.display = 'none';
+            document.getElementById('isVendorPayment').checked = false;
+            toggleVendorDropdown();
             document.getElementById('paid_to').name = 'received_from';
             document.getElementById('paid_to').id = 'received_from';
         } else {
             document.getElementById('personLabel').textContent = 'Paid To';
             document.getElementById('categoryField').style.display = 'block';
+            document.getElementById('vendorToggleSection').style.display = 'block';
             document.getElementById('received_from').name = 'paid_to';
             document.getElementById('received_from').id = 'paid_to';
+        }
+    }
+
+    function toggleVendorDropdown() {
+        const checked = document.getElementById('isVendorPayment').checked;
+        document.getElementById('vendorDropdownArea').style.display = checked ? 'block' : 'none';
+        if (!checked) {
+            document.getElementById('vendor_select').value = '';
+        }
+    }
+
+    function onVendorSelected() {
+        const select = document.getElementById('vendor_select');
+        const selected = select.options[select.selectedIndex];
+        if (select.value) {
+            const vendorName = selected.dataset.name;
+            document.getElementById('paid_to').value = vendorName;
+            document.getElementById('category').value = 'vendor_payment';
         }
     }
 
     function toggleChequeFields() {
         const paymentMethod = document.getElementById('payment_method').value;
         const chequeDetails = document.getElementById('chequeDetails');
-        
+
         if (paymentMethod === 'cheque') {
             chequeDetails.style.display = 'block';
             document.getElementById('cheque_number').required = true;
@@ -341,11 +381,6 @@
                 category: 'salary',
                 description: 'Monthly salary payment',
                 paid_to: 'Employee Name'
-            },
-            vendor: {
-                category: 'vendor_payment',
-                description: 'Payment for supplies/inventory',
-                paid_to: 'Vendor Name'
             }
         };
 
@@ -363,6 +398,11 @@
         if (this.value) {
             this.value = parseFloat(this.value).toFixed(2);
         }
+    });
+
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', function() {
+        selectTransactionType('expense');
     });
 </script>
 {% endblock %}

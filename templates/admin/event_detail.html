@@ -1,152 +1,522 @@
-<!-- templates/admin/event_detail.html -->
 {% extends "admin/base_site.html" %}
 {% load static %}
 
 {% block main_content %}
-<div class="event-detail-container">
-    <!-- Back Button -->
-    <div style="margin-bottom: 20px;">
-        <a href="{% url 'owner_dashboard:events' %}" class="btn btn-secondary">
+<div>
+
+    <!-- Back -->
+    <div style="margin-bottom:20px;">
+        <a href="{% url 'owner_dashboard:events' %}" class="btn btn-secondary" style="text-decoration:none;">
             <i class="fas fa-arrow-left"></i> Back to Events
         </a>
     </div>
 
-    <!-- Event Header -->
-    <div class="chart-container" style="margin-bottom: 25px;">
-        <div style="display: flex; justify-content: space-between; align-items: start;">
+    <!-- Event Header Banner -->
+    <div style="background:linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+                border-radius:16px; padding:28px 30px; margin-bottom:25px; color:white;">
+        <div style="display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:20px;">
             <div>
-                <h1 style="font-size: 32px; color: var(--text-dark); margin-bottom: 10px; font-weight: 700;">
-                    {{ event.title }}
-                </h1>
-                <div style="font-size: 16px; color: #666; display: flex; gap: 20px; flex-wrap: wrap;">
-                    <span><i class="fas fa-tag"></i> {{ event.get_event_type_display }}</span>
+                <div style="font-size:13px; opacity:0.8; margin-bottom:4px;">
+                    {{ event.event_id }} &bull; {{ event.get_event_type_display }}
+                </div>
+                <h1 style="font-size:28px; font-weight:700; margin:0 0 10px;">{{ event.title }}</h1>
+                <div style="display:flex; gap:20px; flex-wrap:wrap; font-size:13px; opacity:0.9;">
+                    <span><i class="fas fa-user"></i> {{ event.customer_name }}</span>
+                    <span><i class="fas fa-phone"></i> {{ event.customer_phone }}</span>
                     <span><i class="fas fa-calendar"></i> {{ event.date|date:"d M Y" }}</span>
-                    <span><i class="fas fa-clock"></i> {{ event.start_time|time:"h:i A" }} - {{ event.end_time|time:"h:i A" }}</span>
+                    <span><i class="fas fa-clock"></i> {{ event.start_time|time:"g:i A" }} – {{ event.end_time|time:"g:i A" }}</span>
                     <span><i class="fas fa-users"></i> {{ event.guests }} Guests</span>
                 </div>
             </div>
-            <span class="badge badge-{% if event.status == 'completed' %}success{% elif event.status == 'confirmed' %}info{% elif event.status == 'inquiry' %}warning{% else %}danger{% endif %}" 
-                  style="font-size: 16px; padding: 10px 20px;">
-                {{ event.get_status_display }}
-            </span>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:10px;">
+                <span style="padding:8px 18px; border-radius:20px; font-size:13px; font-weight:700;
+                             background:rgba(255,255,255,0.2); border:2px solid rgba(255,255,255,0.4);">
+                    {{ event.get_status_display|upper }}
+                </span>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <a href="{% url 'owner_dashboard:event-edit' event.id %}"
+                       style="padding:9px 16px; background:rgba(255,255,255,0.15); color:white;
+                              border-radius:8px; text-decoration:none; font-weight:600;
+                              border:2px solid rgba(255,255,255,0.3); font-size:13px;">
+                        <i class="fas fa-edit"></i> Edit
+                    </a>
+                    <a href="{% url 'owner_dashboard:event-invoice' event.id %}" target="_blank"
+                       style="padding:9px 16px; background:rgba(255,255,255,0.9); color:var(--primary-color);
+                              border-radius:8px; text-decoration:none; font-weight:700;
+                              border:2px solid white; font-size:13px;">
+                        <i class="fas fa-file-invoice"></i> Final Invoice
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Main Grid -->
-    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 25px;">
-        <!-- Left Column -->
-        <div>
-            <!-- Profitability Analysis -->
-            <div class="chart-container" style="margin-bottom: 25px;">
-                <div class="chart-title">
-                    <i class="fas fa-chart-pie"></i> Profitability Analysis
-                </div>
+    <!-- Django Messages -->
+    {% if messages %}
+    {% for message in messages %}
+    <div style="padding:14px 20px; border-radius:10px; margin-bottom:20px; font-weight:600;
+                background:{% if message.tags == 'success' %}#d4edda; color:#155724;
+                {% elif message.tags == 'error' %}#f8d7da; color:#721c24;
+                {% else %}#d1ecf1; color:#0c5460;{% endif %}">
+        <i class="fas fa-{% if message.tags == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+        {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
 
-                <div style="background: linear-gradient(135deg, #fef5e7, #fdebd0); padding: 30px; border-radius: 12px;">
-                    <!-- Revenue Section -->
-                    <div style="margin-bottom: 25px;">
-                        <div style="font-size: 14px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">
-                            <i class="fas fa-arrow-down" style="color: #27ae60;"></i> REVENUE
-                        </div>
-                        <div style="display: grid; gap: 10px; padding-left: 20px;">
-                            <div style="display: flex; justify-content: space-between;">
-                                <span>Package Amount:</span>
-                                <span style="font-weight: 600;">₹{{ event.package_amount|floatformat:2 }}</span>
-                            </div>
-                            <div style="display: flex; justify-content: space-between;">
-                                <span>Extra Charges:</span>
-                                <span style="font-weight: 600;">₹{{ event.extra_charges|floatformat:2 }}</span>
-                            </div>
-                            <div style="display: flex; justify-content: space-between;">
-                                <span>Service Charge:</span>
-                                <span style="font-weight: 600;">₹{{ event.service_charge|floatformat:2 }}</span>
-                            </div>
-                            <div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 2px solid #ccc; font-size: 18px; font-weight: 700; color: #27ae60;">
-                                <span>TOTAL REVENUE:</span>
-                                <span>₹{{ profit_data.revenue|floatformat:2 }}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- COGS Section -->
-                    <div style="margin-bottom: 25px;">
-                        <div style="font-size: 14px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">
-                            <i class="fas fa-arrow-up" style="color: #e74c3c;"></i> COSTS (COGS)
-                        </div>
-                        <div style="display: grid; gap: 10px; padding-left: 20px;">
-                            {% for expense in expenses_breakdown %}
-                            <div style="display: flex; justify-content: space-between;">
-                                <span style="text-transform: capitalize;">{{ expense.category }}:</span>
-                                <span style="font-weight: 600;">₹{{ expense.total|floatformat:2 }}</span>
-                            </div>
-                            {% endfor %}
-                            <div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 2px solid #ccc; font-size: 18px; font-weight: 700; color: #e74c3c;">
-                                <span>TOTAL COGS:</span>
-                                <span>₹{{ profit_data.cogs|floatformat:2 }}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Gross Profit -->
-                    <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <div style="font-size: 14px; color: #666; margin-bottom: 5px;">GROSS PROFIT</div>
-                                <div style="font-size: 36px; font-weight: 700; color: var(--primary-color);">
-                                    ₹{{ profit_data.gross_profit|floatformat:2 }}
-                                </div>
-                            </div>
-                            <div style="text-align: right;">
-                                <div style="font-size: 14px; color: #666; margin-bottom: 5px;">MARGIN</div>
-                                <div style="font-size: 32px; font-weight: 700; color: {% if profit_data.gross_margin > 50 %}#27ae60{% elif profit_data.gross_margin > 30 %}#f39c12{% else %}#e74c3c{% endif %};">
-                                    {{ profit_data.gross_margin|floatformat:1 }}%
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Margin Indicator -->
-                    <div style="background: white; padding: 15px; border-radius: 10px;">
-                        <div style="height: 30px; background: #e5e7eb; border-radius: 15px; overflow: hidden; position: relative;">
-                            <div style="height: 100%; background: {% if profit_data.gross_margin > 50 %}linear-gradient(90deg, #27ae60, #2ecc71){% elif profit_data.gross_margin > 30 %}linear-gradient(90deg, #f39c12, #f1c40f){% else %}linear-gradient(90deg, #e74c3c, #c0392b){% endif %}; 
-                                        width: {{ profit_data.gross_margin }}%; transition: width 0.5s;"></div>
-                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: 600; color: white; text-shadow: 0 1px 3px rgba(0,0,0,0.3);">
-                                {{ profit_data.gross_margin|floatformat:1 }}% Margin
-                            </div>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: #666;">
-                            <span>0%</span>
-                            <span>Good: > 40%</span>
-                            <span>100%</span>
-                        </div>
-                    </div>
-                </div>
+    <!-- Summary Cards -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:15px; margin-bottom:25px;">
+        <div style="background:white; border-radius:13px; padding:20px; box-shadow:0 4px 15px rgba(0,0,0,0.07);
+                    border-top:4px solid var(--primary-color); text-align:center;">
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#999; margin-bottom:5px;">Event Value</div>
+            <div style="font-size:24px; font-weight:700; color:var(--primary-color);">₹{{ event.total_revenue|floatformat:0 }}</div>
+        </div>
+        <div style="background:white; border-radius:13px; padding:20px; box-shadow:0 4px 15px rgba(0,0,0,0.07);
+                    border-top:4px solid #3498db; text-align:center;">
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#999; margin-bottom:5px;">Items Total</div>
+            <div style="font-size:24px; font-weight:700; color:#3498db;">₹{{ items_total|floatformat:0 }}</div>
+        </div>
+        <div style="background:white; border-radius:13px; padding:20px; box-shadow:0 4px 15px rgba(0,0,0,0.07);
+                    border-top:4px solid #27ae60; text-align:center;">
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#999; margin-bottom:5px;">Received</div>
+            <div style="font-size:24px; font-weight:700; color:#27ae60;">₹{{ total_received|floatformat:0 }}</div>
+        </div>
+        <div style="background:white; border-radius:13px; padding:20px; box-shadow:0 4px 15px rgba(0,0,0,0.07);
+                    border-top:4px solid {% if total_due > 0 %}#e74c3c{% else %}#27ae60{% endif %}; text-align:center;">
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#999; margin-bottom:5px;">Balance Due</div>
+            <div style="font-size:24px; font-weight:700; color:{% if total_due > 0 %}#e74c3c{% else %}#27ae60{% endif %};">
+                ₹{{ total_due|floatformat:0 }}
             </div>
+        </div>
+        <div style="background:white; border-radius:13px; padding:20px; box-shadow:0 4px 15px rgba(0,0,0,0.07);
+                    border-top:4px solid #e67e22; text-align:center;">
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#999; margin-bottom:5px;">Expenses</div>
+            <div style="font-size:24px; font-weight:700; color:#e67e22;">₹{{ total_expenses|floatformat:0 }}</div>
+        </div>
+        <div style="background:white; border-radius:13px; padding:20px; box-shadow:0 4px 15px rgba(0,0,0,0.07);
+                    border-top:4px solid {% if profit >= 0 %}#27ae60{% else %}#e74c3c{% endif %}; text-align:center;">
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#999; margin-bottom:5px;">Net Profit</div>
+            <div style="font-size:24px; font-weight:700; color:{% if profit >= 0 %}#27ae60{% else %}#e74c3c{% endif %};">
+                ₹{{ profit|floatformat:0 }}
+            </div>
+            <div style="font-size:11px; color:#888; margin-top:3px;">{{ profit_margin|floatformat:1 }}%</div>
+        </div>
+    </div>
 
-            <!-- Event Orders -->
-            {% if event_orders %}
-            <div class="chart-container">
-                <div class="chart-title">
-                    <i class="fas fa-receipt"></i> Related Orders
+    <!-- MAIN GRID -->
+    <div style="display:grid; grid-template-columns:2fr 1fr; gap:25px;">
+
+        <!-- LEFT COLUMN -->
+        <div>
+
+            <!-- ======================================= -->
+            <!-- EVENT LINE ITEMS (CHARGEABLE ITEMS)     -->
+            <!-- ======================================= -->
+            <div class="chart-container" style="margin-bottom:20px;">
+                <div class="chart-title" style="justify-content:space-between;">
+                    <span><i class="fas fa-list-ul"></i> Event Items / Charges</span>
+                    <button onclick="toggleSection('lineItemForm')"
+                            style="background:var(--primary-color); border:none; cursor:pointer;
+                                   color:white; font-size:13px; padding:8px 16px; border-radius:8px;
+                                   font-weight:600; display:flex; align-items:center; gap:6px;">
+                        <i class="fas fa-plus"></i> Add Item
+                    </button>
                 </div>
-                <div style="overflow-x: auto;">
-                    <table style="width: 100%; border-collapse: collapse;">
-                        <thead style="background: #f9fafb;">
+
+                <!-- Add Line Item Form -->
+                <div id="lineItemForm" style="display:none; background:#f0fdf4; padding:20px;
+                                              border-radius:12px; margin-bottom:20px;
+                                              border:2px dashed #10b981;">
+                    <div style="font-weight:700; color:#065f46; margin-bottom:15px; font-size:14px;">
+                        <i class="fas fa-plus-circle"></i> Add Chargeable Item
+                    </div>
+                    <form method="POST" action="{% url 'owner_dashboard:event-lineitem' event.id %}">
+                        {% csrf_token %}
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:13px; margin-bottom:13px;">
+                            <div>
+                                <label class="fl">Category</label>
+                                <select name="category" class="fi">
+                                    <option value="food">Food & Beverages</option>
+                                    <option value="venue">Venue / Hall Charges</option>
+                                    <option value="decoration">Decoration</option>
+                                    <option value="entertainment">Entertainment / DJ</option>
+                                    <option value="staff">Extra Staff</option>
+                                    <option value="equipment">Equipment</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="fl">Description <span style="color:red;">*</span></label>
+                                <input type="text" name="description" class="fi" required
+                                       placeholder="e.g. Food Per Plate, Hall Charges, DJ">
+                            </div>
+                            <div>
+                                <label class="fl">Quantity <span style="color:red;">*</span></label>
+                                <input type="number" name="quantity" class="fi" required
+                                       min="0.01" step="0.01" value="1"
+                                       placeholder="e.g. 200" id="li_qty" oninput="calcLineTotal()">
+                            </div>
+                            <div>
+                                <label class="fl">Unit</label>
+                                <input type="text" name="unit" class="fi" value="pcs"
+                                       placeholder="plates / hours / persons / days">
+                            </div>
+                            <div>
+                                <label class="fl">Price Per Unit (₹) <span style="color:red;">*</span></label>
+                                <input type="number" name="unit_price" class="fi" required
+                                       min="0.01" step="0.01"
+                                       placeholder="₹ 0.00" id="li_price" oninput="calcLineTotal()">
+                            </div>
+                            <div>
+                                <label class="fl">Line Total</label>
+                                <div style="padding:11px 14px; background:#fff;
+                                            border:2px solid #10b981; border-radius:9px;
+                                            font-size:16px; font-weight:700; color:#065f46;">
+                                    ₹<span id="lineTotal">0.00</span>
+                                </div>
+                            </div>
+                            <div style="grid-column:1/-1;">
+                                <label class="fl">Notes (optional)</label>
+                                <input type="text" name="notes" class="fi"
+                                       placeholder="Any additional notes for this item">
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button type="submit" class="btn btn-success" style="padding:11px 24px;">
+                                <i class="fas fa-save"></i> Save Item
+                            </button>
+                            <button type="button" onclick="toggleSection('lineItemForm')"
+                                    class="btn btn-secondary" style="padding:11px 20px;">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Line Items Table -->
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead style="background:var(--primary-color); color:white;">
                             <tr>
-                                <th style="padding: 12px; text-align: left;">Order ID</th>
-                                <th style="padding: 12px; text-align: left;">Type</th>
-                                <th style="padding: 12px; text-align: left;">Items</th>
-                                <th style="padding: 12px; text-align: right;">Amount</th>
+                                <th style="padding:12px; text-align:left; font-size:12px; text-transform:uppercase;">Category</th>
+                                <th style="padding:12px; text-align:left; font-size:12px; text-transform:uppercase;">Description</th>
+                                <th style="padding:12px; text-align:right; font-size:12px; text-transform:uppercase;">Qty</th>
+                                <th style="padding:12px; text-align:left; font-size:12px; text-transform:uppercase;">Unit</th>
+                                <th style="padding:12px; text-align:right; font-size:12px; text-transform:uppercase;">Rate</th>
+                                <th style="padding:12px; text-align:right; font-size:12px; text-transform:uppercase;">Total</th>
+                                <th style="padding:12px; text-align:center; font-size:12px; text-transform:uppercase;">Del</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {% for order in event_orders %}
-                            <tr style="border-bottom: 1px solid #e5e7eb;">
-                                <td style="padding: 12px; font-weight: 600;">{{ order.order_id }}</td>
-                                <td style="padding: 12px;">{{ order.get_order_type_display }}</td>
-                                <td style="padding: 12px;">{{ order.items.count }} items</td>
-                                <td style="padding: 12px; text-align: right; font-weight: 700; color: var(--primary-color);">
-                                    ₹{{ order.total_amount|floatformat:2 }}
+                            {% for item in line_items %}
+                            <tr style="border-bottom:1px solid #f0f0f0;">
+                                <td style="padding:12px;">
+                                    <span style="background:#fef5e7; color:var(--primary-color);
+                                                 padding:3px 10px; border-radius:12px;
+                                                 font-size:11px; font-weight:600;">
+                                        {{ item.get_category_display }}
+                                    </span>
+                                </td>
+                                <td style="padding:12px; font-weight:600; font-size:13px;">
+                                    {{ item.description }}
+                                    {% if item.notes %}
+                                    <div style="font-size:11px; color:#888; font-weight:400; margin-top:2px;">
+                                        {{ item.notes }}
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                <td style="padding:12px; text-align:right; font-size:13px;">{{ item.quantity }}</td>
+                                <td style="padding:12px; font-size:13px; color:#666;">{{ item.unit }}</td>
+                                <td style="padding:12px; text-align:right; font-size:13px;">₹{{ item.unit_price|floatformat:2 }}</td>
+                                <td style="padding:12px; text-align:right; font-weight:700;
+                                           color:var(--primary-color); font-size:15px;">
+                                    ₹{{ item.total|floatformat:2 }}
+                                </td>
+                                <td style="padding:12px; text-align:center;">
+                                    <form method="POST"
+                                          action="{% url 'owner_dashboard:event-lineitem-delete' event.id item.id %}"
+                                          onsubmit="return confirm('Remove this item?')">
+                                        {% csrf_token %}
+                                        <button type="submit"
+                                                style="background:none; border:none; color:#e74c3c;
+                                                       cursor:pointer; font-size:16px; padding:4px 8px;">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" style="padding:40px; text-align:center; color:#999;">
+                                    <i class="fas fa-list" style="font-size:36px; display:block; margin-bottom:10px; color:#ddd;"></i>
+                                    No items added yet. Click <strong>Add Item</strong> to start building the invoice.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        {% if line_items %}
+                        <tfoot style="background:#fef5e7;">
+                            <tr>
+                                <td colspan="5" style="padding:14px; text-align:right;
+                                                       font-size:15px; font-weight:700;">
+                                    ITEMS TOTAL:
+                                </td>
+                                <td style="padding:14px; text-align:right; font-size:18px;
+                                           font-weight:700; color:var(--primary-color);">
+                                    ₹{{ items_total|floatformat:2 }}
+                                </td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                        {% endif %}
+                    </table>
+                </div>
+
+                {% if line_items %}
+                <div style="margin-top:15px; text-align:right;">
+                    <a href="{% url 'owner_dashboard:event-invoice' event.id %}" target="_blank"
+                       class="btn btn-primary" style="padding:12px 24px; text-decoration:none;">
+                        <i class="fas fa-file-invoice"></i> Generate Final Invoice
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- ======================================= -->
+            <!-- RECORD PAYMENT                          -->
+            <!-- ======================================= -->
+            <div class="chart-container" style="margin-bottom:20px;">
+                <div class="chart-title" style="justify-content:space-between;">
+                    <span><i class="fas fa-money-bill-wave"></i> Record Payment</span>
+                    <button onclick="toggleSection('paymentForm')"
+                            style="background:none; border:none; cursor:pointer;
+                                   color:var(--primary-color); font-size:22px; padding:0;">
+                        <i class="fas fa-plus-circle"></i>
+                    </button>
+                </div>
+                <div id="paymentForm" style="display:none; padding-top:5px;">
+                    <form method="POST" action="{% url 'owner_dashboard:event-payment' event.id %}">
+                        {% csrf_token %}
+                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:12px;">
+                            <div>
+                                <label class="fl">Amount (₹) *</label>
+                                <input type="number" name="amount" class="fi" required min="0.01" step="0.01" placeholder="0.00">
+                            </div>
+                            <div>
+                                <label class="fl">Payment Method</label>
+                                <select name="payment_method" class="fi">
+                                    <option value="cash">💵 Cash</option>
+                                    <option value="upi">📱 UPI</option>
+                                    <option value="card">💳 Card</option>
+                                    <option value="bank_transfer">🏦 Bank Transfer</option>
+                                    <option value="cheque">📝 Cheque</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="fl">Date</label>
+                                <input type="date" name="payment_date" class="fi" value="{{ today|date:'Y-m-d' }}">
+                            </div>
+                        </div>
+                        <div style="margin-bottom:12px;">
+                            <label class="fl">Notes (optional)</label>
+                            <input type="text" name="notes" class="fi" placeholder="e.g. Second instalment, Final payment...">
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button type="submit" class="btn btn-success" style="padding:11px 24px;">
+                                <i class="fas fa-save"></i> Save Payment
+                            </button>
+                            <button type="button" onclick="toggleSection('paymentForm')"
+                                    class="btn btn-secondary" style="padding:11px 20px;">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- PAYMENT HISTORY TABLE -->
+            <div class="chart-container" style="margin-bottom:20px;">
+                <div class="chart-title"><i class="fas fa-receipt"></i> Payment History</div>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead style="background:#f9fafb;">
+                            <tr>
+                                <th style="padding:10px 12px; text-align:left; font-size:12px; text-transform:uppercase; color:#666;">#</th>
+                                <th style="padding:10px 12px; text-align:left; font-size:12px; text-transform:uppercase; color:#666;">Date</th>
+                                <th style="padding:10px 12px; text-align:left; font-size:12px; text-transform:uppercase; color:#666;">Method</th>
+                                <th style="padding:10px 12px; text-align:left; font-size:12px; text-transform:uppercase; color:#666;">Notes</th>
+                                <th style="padding:10px 12px; text-align:right; font-size:12px; text-transform:uppercase; color:#666;">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payments %}
+                            <tr style="border-bottom:1px solid #f0f0f0;">
+                                <td style="padding:12px; color:#999; font-size:12px;">{{ forloop.counter }}</td>
+                                <td style="padding:12px; font-size:13px;">{{ payment.payment_date|date:"d M Y" }}</td>
+                                <td style="padding:12px;">
+                                    <span style="background:#fef5e7; color:var(--primary-color);
+                                                 padding:3px 10px; border-radius:12px;
+                                                 font-size:12px; font-weight:600; text-transform:capitalize;">
+                                        {{ payment.payment_method }}
+                                    </span>
+                                </td>
+                                <td style="padding:12px; font-size:13px; color:#666;">{{ payment.notes|default:"—" }}</td>
+                                <td style="padding:12px; text-align:right; font-weight:700; color:#27ae60; font-size:15px;">
+                                    ₹{{ payment.amount|floatformat:0 }}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" style="padding:30px; text-align:center; color:#999; font-size:13px;">
+                                    No payments recorded yet
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        {% if payments %}
+                        <tfoot style="background:#f9fafb; font-weight:700;">
+                            <tr>
+                                <td colspan="4" style="padding:13px; text-align:right; font-size:14px;">Total Received:</td>
+                                <td style="padding:13px; text-align:right; font-size:17px; color:#27ae60;">
+                                    ₹{{ total_received|floatformat:0 }}
+                                </td>
+                            </tr>
+                        </tfoot>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+
+            <!-- ======================================= -->
+            <!-- ADD EXPENSE                             -->
+            <!-- ======================================= -->
+            <div class="chart-container" style="margin-bottom:20px;">
+                <div class="chart-title" style="justify-content:space-between;">
+                    <span><i class="fas fa-minus-circle"></i> Internal Expenses</span>
+                    <button onclick="toggleSection('expenseForm')"
+                            style="background:none; border:none; cursor:pointer;
+                                   color:#e74c3c; font-size:22px; padding:0;">
+                        <i class="fas fa-plus-circle"></i>
+                    </button>
+                </div>
+                <div style="font-size:12px; color:#888; margin-bottom:10px;">
+                    These are your internal costs (not shown to customer on invoice)
+                </div>
+                <div id="expenseForm" style="display:none; padding-top:5px;">
+                    <form method="POST" action="{% url 'owner_dashboard:event-expense' event.id %}">
+                        {% csrf_token %}
+                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:12px;">
+                            <div>
+                                <label class="fl">Category</label>
+                                <select name="category" class="fi">
+                                    <option value="food">Food Cost</option>
+                                    <option value="decoration">Decoration Cost</option>
+                                    <option value="entertainment">Entertainment Cost</option>
+                                    <option value="staff">Staff Cost</option>
+                                    <option value="equipment">Equipment Cost</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="fl">Description *</label>
+                                <input type="text" name="description" class="fi" required placeholder="What was spent?">
+                            </div>
+                            <div>
+                                <label class="fl">Amount (₹) *</label>
+                                <input type="number" name="amount" class="fi" required min="0.01" step="0.01" placeholder="0.00">
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button type="submit" class="btn btn-danger" style="padding:11px 24px;">
+                                <i class="fas fa-save"></i> Save Expense
+                            </button>
+                            <button type="button" onclick="toggleSection('expenseForm')"
+                                    class="btn btn-secondary" style="padding:11px 20px;">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- EXPENSES TABLE -->
+            <div class="chart-container" style="margin-bottom:20px;">
+                <div class="chart-title"><i class="fas fa-file-invoice-dollar"></i> Internal Expense Records</div>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead style="background:#f9fafb;">
+                            <tr>
+                                <th style="padding:10px 12px; text-align:left; font-size:12px; text-transform:uppercase; color:#666;">Category</th>
+                                <th style="padding:10px 12px; text-align:left; font-size:12px; text-transform:uppercase; color:#666;">Description</th>
+                                <th style="padding:10px 12px; text-align:right; font-size:12px; text-transform:uppercase; color:#666;">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in event_expenses %}
+                            <tr style="border-bottom:1px solid #f0f0f0;">
+                                <td style="padding:12px;">
+                                    <span style="background:#fee2e2; color:#dc2626;
+                                                 padding:3px 10px; border-radius:12px;
+                                                 font-size:11px; font-weight:600; text-transform:capitalize;">
+                                        {{ expense.category }}
+                                    </span>
+                                </td>
+                                <td style="padding:12px; font-size:13px; color:#555;">{{ expense.description }}</td>
+                                <td style="padding:12px; text-align:right; font-weight:700; color:#e74c3c; font-size:15px;">
+                                    ₹{{ expense.amount|floatformat:0 }}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" style="padding:30px; text-align:center; color:#999; font-size:13px;">
+                                    No expenses recorded
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        {% if event_expenses %}
+                        <tfoot style="background:#f9fafb; font-weight:700;">
+                            <tr>
+                                <td colspan="2" style="padding:13px; text-align:right; font-size:14px;">Total Expenses:</td>
+                                <td style="padding:13px; text-align:right; font-size:17px; color:#e74c3c;">
+                                    ₹{{ total_expenses|floatformat:0 }}
+                                </td>
+                            </tr>
+                        </tfoot>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+
+            <!-- LINKED BILLS FROM BILLING SECTION -->
+            {% if orders %}
+            <div class="chart-container">
+                <div class="chart-title"><i class="fas fa-receipt"></i> Bills Generated During Event</div>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead style="background:#f9fafb;">
+                            <tr>
+                                <th style="padding:10px 12px; text-align:left; font-size:12px; text-transform:uppercase; color:#666;">Order ID</th>
+                                <th style="padding:10px 12px; text-align:left; font-size:12px; text-transform:uppercase; color:#666;">Date</th>
+                                <th style="padding:10px 12px; text-align:left; font-size:12px; text-transform:uppercase; color:#666;">Type</th>
+                                <th style="padding:10px 12px; text-align:right; font-size:12px; text-transform:uppercase; color:#666;">Amount</th>
+                                <th style="padding:10px 12px; text-align:center; font-size:12px; text-transform:uppercase; color:#666;">Print</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr style="border-bottom:1px solid #f0f0f0;">
+                                <td style="padding:12px; font-weight:600; font-size:13px;">{{ order.order_id }}</td>
+                                <td style="padding:12px; font-size:13px;">{{ order.created_at|date:"d M Y" }}</td>
+                                <td style="padding:12px; font-size:13px; text-transform:capitalize;">{{ order.get_order_type_display }}</td>
+                                <td style="padding:12px; text-align:right; font-weight:700; color:var(--primary-color); font-size:15px;">
+                                    ₹{{ order.total_amount|floatformat:0 }}
+                                </td>
+                                <td style="padding:12px; text-align:center;">
+                                    <a href="{% url 'owner_dashboard:print-bill' order.id %}" target="_blank"
+                                       style="color:var(--primary-color); text-decoration:none; font-size:18px;">
+                                        <i class="fas fa-print"></i>
+                                    </a>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -155,90 +525,167 @@
                 </div>
             </div>
             {% endif %}
+
         </div>
 
-        <!-- Right Column -->
+        <!-- RIGHT COLUMN -->
         <div>
-            <!-- Customer Information -->
-            <div class="chart-container" style="margin-bottom: 20px;">
-                <div class="chart-title">
-                    <i class="fas fa-user-circle"></i> Customer Details
-                </div>
-                <div style="padding: 15px;">
-                    <div style="margin-bottom: 15px;">
-                        <div style="font-size: 12px; color: #666; margin-bottom: 5px;">Name</div>
-                        <div style="font-weight: 600; font-size: 16px;">{{ event.customer_name }}</div>
-                    </div>
-                    <div style="margin-bottom: 15px;">
-                        <div style="font-size: 12px; color: #666; margin-bottom: 5px;">Phone</div>
-                        <div style="font-weight: 600;">
-                            <i class="fas fa-phone" style="color: var(--primary-color);"></i> 
-                            {{ event.customer_phone }}
-                        </div>
-                    </div>
-                    {% if event.customer_email %}
-                    <div style="margin-bottom: 15px;">
-                        <div style="font-size: 12px; color: #666; margin-bottom: 5px;">Email</div>
-                        <div style="font-weight: 600;">
-                            <i class="fas fa-envelope" style="color: var(--primary-color);"></i> 
-                            {{ event.customer_email }}
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
 
-            <!-- Payment Status -->
-            <div class="chart-container" style="margin-bottom: 20px;">
-                <div class="chart-title">
-                    <i class="fas fa-money-bill-wave"></i> Payment Status
-                </div>
-                <div style="padding: 15px;">
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-                        <span>Total Revenue:</span>
-                        <span style="font-weight: 700;">₹{{ event.total_revenue|floatformat:2 }}</span>
+            <!-- P&L CARD -->
+            <div class="chart-container" style="margin-bottom:20px;">
+                <div class="chart-title"><i class="fas fa-chart-pie"></i> Profit & Loss</div>
+                <div style="background:linear-gradient(135deg,#fef5e7,#fdebd0); padding:20px; border-radius:12px;">
+                    <div style="display:flex; justify-content:space-between; padding:8px 0;
+                                border-bottom:1px solid rgba(0,0,0,0.08); font-size:13px;">
+                        <span style="color:#666;">Items Total (Income)</span>
+                        <strong style="color:var(--primary-color);">₹{{ items_total|floatformat:0 }}</strong>
                     </div>
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-                        <span>Advance Paid:</span>
-                        <span style="font-weight: 700; color: #27ae60;">₹{{ event.advance_paid|floatformat:2 }}</span>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0;
+                                border-bottom:1px solid rgba(0,0,0,0.08); font-size:13px;">
+                        <span style="color:#666;">Total Expenses</span>
+                        <strong style="color:#e74c3c;">- ₹{{ total_expenses|floatformat:0 }}</strong>
                     </div>
-                    <div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 2px solid #e5e7eb; font-size: 18px;">
-                        <span style="font-weight: 700;">Balance:</span>
-                        <span style="font-weight: 700; color: {% if event.balance_amount > 0 %}#e74c3c{% else %}#27ae60{% endif %};">
-                            ₹{{ event.balance_amount|floatformat:2 }}
+                    <div style="display:flex; justify-content:space-between;
+                                padding:12px 0 0; font-size:18px; font-weight:700;">
+                        <span>Net Profit</span>
+                        <span style="color:{% if profit >= 0 %}#27ae60{% else %}#e74c3c{% endif %};">
+                            ₹{{ profit|floatformat:0 }}
                         </span>
                     </div>
+                    <div style="margin-top:14px; height:10px; background:#e5e7eb; border-radius:5px; overflow:hidden;">
+                        <div style="height:100%; border-radius:5px;
+                            background:{% if profit >= 0 %}linear-gradient(90deg,#27ae60,#2ecc71){% else %}linear-gradient(90deg,#e74c3c,#c0392b){% endif %};
+                            width:{% if profit_margin > 100 %}100{% elif profit_margin < 0 %}0{% else %}{{ profit_margin|floatformat:0 }}{% endif %}%;">
+                        </div>
+                    </div>
+                    <div style="text-align:center; margin-top:6px; font-size:12px; color:#888;">
+                        {{ profit_margin|floatformat:1 }}% profit margin
+                    </div>
                 </div>
             </div>
 
-            <!-- Requirements -->
-            <div class="chart-container" style="margin-bottom: 20px;">
-                <div class="chart-title">
-                    <i class="fas fa-list-check"></i> Requirements
-                </div>
-                <div style="padding: 15px; font-size: 14px; line-height: 1.8; color: #666;">
-                    {{ event.requirements|linebreaks }}
+            <!-- PAYMENT SUMMARY -->
+            <div class="chart-container" style="margin-bottom:20px;">
+                <div class="chart-title"><i class="fas fa-wallet"></i> Payment Summary</div>
+                <div style="padding:5px 0; font-size:13px;">
+                    <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f0f0f0;">
+                        <span style="color:#666;">Items Total</span>
+                        <strong>₹{{ items_total|floatformat:0 }}</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f0f0f0;">
+                        <span style="color:#666;">Total Received</span>
+                        <strong style="color:#27ae60;">₹{{ total_received|floatformat:0 }}</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:12px 0 0;
+                                font-size:16px; font-weight:700;
+                                color:{% if total_due > 0 %}#e74c3c{% else %}#27ae60{% endif %};">
+                        <span>Balance Due</span>
+                        <span>₹{{ total_due|floatformat:0 }}</span>
+                    </div>
                 </div>
             </div>
 
-            <!-- Quick Actions -->
+            <!-- EVENT INFO -->
+            <div class="chart-container" style="margin-bottom:20px;">
+                <div class="chart-title"><i class="fas fa-info-circle"></i> Event Info</div>
+                <div style="font-size:13px; padding:5px 0;">
+                    {% if event.requirements %}
+                    <div style="padding:10px 0; border-bottom:1px solid #f0f0f0;">
+                        <div style="font-size:11px; color:#999; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:5px;">
+                            Notes / Requirements
+                        </div>
+                        <div style="color:#555; line-height:1.6;">{{ event.requirements|linebreaks }}</div>
+                    </div>
+                    {% endif %}
+                    <div style="padding:10px 0;">
+                        <div style="font-size:11px; color:#999; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:5px;">
+                            Created
+                        </div>
+                        <div style="font-weight:600;">{{ event.created_at|date:"d M Y" }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUICK ACTIONS -->
             <div class="chart-container">
-                <div class="chart-title">
-                    <i class="fas fa-bolt"></i> Quick Actions
-                </div>
-                <div style="padding: 15px; display: flex; flex-direction: column; gap: 10px;">
-                    <a href="{% url 'admin:owner_dashboard_event_change' event.id %}" class="btn btn-primary" style="text-decoration: none; text-align: center;">
+                <div class="chart-title"><i class="fas fa-bolt"></i> Quick Actions</div>
+                <div style="display:flex; flex-direction:column; gap:10px; padding:5px 0;">
+                    <button onclick="toggleSection('lineItemForm'); document.getElementById('lineItemForm').scrollIntoView({behavior:'smooth'});"
+                            class="btn btn-primary" style="text-align:left; padding:12px 16px;">
+                        <i class="fas fa-plus"></i> Add Item / Charge
+                    </button>
+                    <button onclick="toggleSection('paymentForm'); document.getElementById('paymentForm').scrollIntoView({behavior:'smooth'});"
+                            class="btn btn-success" style="text-align:left; padding:12px 16px;">
+                        <i class="fas fa-plus-circle"></i> Record Payment
+                    </button>
+                    <button onclick="toggleSection('expenseForm'); document.getElementById('expenseForm').scrollIntoView({behavior:'smooth'});"
+                            class="btn btn-danger" style="text-align:left; padding:12px 16px;">
+                        <i class="fas fa-minus-circle"></i> Add Expense
+                    </button>
+                    <a href="{% url 'owner_dashboard:event-invoice' event.id %}" target="_blank"
+                       class="btn" style="background:#8b5cf6; color:white; text-align:left;
+                                         padding:12px 16px; text-decoration:none;">
+                        <i class="fas fa-file-invoice"></i> Print Final Invoice
+                    </a>
+                    <a href="{% url 'owner_dashboard:bill-printing' %}?event={{ event.id }}"
+                       class="btn btn-secondary" style="text-decoration:none; text-align:left; padding:12px 16px;">
+                        <i class="fas fa-receipt"></i> Create Order Bill
+                    </a>
+                    <a href="{% url 'owner_dashboard:event-edit' event.id %}"
+                       class="btn btn-secondary" style="text-decoration:none; text-align:left; padding:12px 16px;">
                         <i class="fas fa-edit"></i> Edit Event
                     </a>
-                    <button onclick="window.print()" class="btn btn-secondary">
-                        <i class="fas fa-print"></i> Print Report
-                    </button>
-                    <a href="{% url 'owner_dashboard:bill-printing' %}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">
-                        <i class="fas fa-receipt"></i> Add Order
-                    </a>
                 </div>
             </div>
+
         </div>
     </div>
 </div>
+
+<style>
+.fl { display:block; font-weight:600; font-size:13px; margin-bottom:6px; color:var(--text-dark); }
+.fi {
+    width:100%; padding:11px 14px; border:2px solid #e5e7eb;
+    border-radius:9px; font-size:14px; font-family:inherit;
+    transition:border 0.25s; background:white; color:var(--text-dark);
+}
+.fi:focus { outline:none; border-color:var(--primary-color); box-shadow:0 0 0 3px rgba(211,84,0,0.1); }
+textarea.fi { resize:vertical; }
+
+.btn-success {
+    background:#27ae60; color:white; border:none; border-radius:8px;
+    cursor:pointer; font-weight:600; display:inline-flex;
+    align-items:center; gap:8px; font-family:inherit; font-size:14px; transition:all 0.3s;
+}
+.btn-success:hover { background:#219150; transform:translateY(-1px); }
+
+.btn-danger {
+    background:#e74c3c; color:white; border:none; border-radius:8px;
+    cursor:pointer; font-weight:600; display:inline-flex;
+    align-items:center; gap:8px; font-family:inherit; font-size:14px; transition:all 0.3s;
+}
+.btn-danger:hover { background:#c0392b; transform:translateY(-1px); }
+
+@media (max-width:1024px) {
+    [style*="grid-template-columns: 2fr 1fr"] { grid-template-columns: 1fr !important; }
+}
+@media (max-width:768px) {
+    [style*="grid-template-columns: repeat(auto-fit, minmax(160px"] { grid-template-columns: 1fr 1fr !important; }
+    [style*="grid-template-columns: 1fr 1fr 1fr"] { grid-template-columns: 1fr !important; }
+    [style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
+}
+</style>
+
+<script>
+function toggleSection(id) {
+    const el = document.getElementById(id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function calcLineTotal() {
+    const qty   = parseFloat(document.getElementById('li_qty').value)   || 0;
+    const price = parseFloat(document.getElementById('li_price').value) || 0;
+    document.getElementById('lineTotal').textContent = (qty * price).toFixed(2);
+}
+</script>
 {% endblock %}

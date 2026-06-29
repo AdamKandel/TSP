@@ -1,0 +1,268 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block main_content %}
+<div>
+
+    <!-- Back button -->
+    <div style="margin-bottom:20px;">
+        <a href="{% url 'owner_dashboard:events' %}" class="btn btn-secondary" style="text-decoration:none;">
+            <i class="fas fa-arrow-left"></i> Back to Events
+        </a>
+    </div>
+
+    <!-- Page title -->
+    <h1 style="font-size:26px; font-weight:700; color:var(--text-dark); margin-bottom:28px; display:flex; align-items:center; gap:12px;">
+        <i class="fas fa-{% if is_edit %}edit{% else %}calendar-plus{% endif %}" style="color:var(--primary-color);"></i>
+        {% if is_edit %}Edit Event — {{ event.event_id }}{% else %}Create New Event{% endif %}
+    </h1>
+
+    <form method="POST" action="{% if is_edit %}{% url 'owner_dashboard:event-edit' event.id %}{% else %}{% url 'owner_dashboard:event-add' %}{% endif %}">
+        {% csrf_token %}
+
+        <div style="display:grid; grid-template-columns:2fr 1fr; gap:25px;">
+
+            <!-- Main form -->
+            <div class="chart-container">
+
+                <!-- Customer Info -->
+                <div style="margin-bottom:25px;">
+                    <h3 style="font-size:15px; font-weight:700; color:var(--primary-color);
+                                margin-bottom:16px; padding-bottom:10px; border-bottom:2px solid #fef5e7;">
+                        <i class="fas fa-user-circle"></i> Customer Information
+                    </h3>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                        <div>
+                            <label class="form-label">Customer Name <span style="color:red;">*</span></label>
+                            <input type="text" name="customer_name" class="form-input" required
+                                   value="{{ event.customer_name|default:'' }}" placeholder="Full name">
+                        </div>
+                        <div>
+                            <label class="form-label">Contact Number <span style="color:red;">*</span></label>
+                            <input type="tel" name="customer_phone" class="form-input" required
+                                   value="{{ event.customer_phone|default:'' }}" placeholder="Phone number">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Event Details -->
+                <div style="margin-bottom:25px;">
+                    <h3 style="font-size:15px; font-weight:700; color:var(--primary-color);
+                                margin-bottom:16px; padding-bottom:10px; border-bottom:2px solid #fef5e7;">
+                        <i class="fas fa-info-circle"></i> Event Details
+                    </h3>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                        <div>
+                            <label class="form-label">Event Type <span style="color:red;">*</span></label>
+                            <select name="event_type" class="form-input" required>
+                                <option value="">Select type...</option>
+                                {% for val, label in event_types %}
+                                <option value="{{ val }}" {% if event.event_type == val %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Event Title / Name</label>
+                            <input type="text" name="title" class="form-input"
+                                   value="{{ event.title|default:'' }}" placeholder="e.g. Sharma Wedding">
+                        </div>
+                        <div>
+                            <label class="form-label">Event Date <span style="color:red;">*</span></label>
+                            <input type="date" name="event_date" class="form-input" required
+                                   value="{{ event.date|date:'Y-m-d'|default:'' }}">
+                        </div>
+                        <div>
+                            <label class="form-label">Number of Guests <span style="color:red;">*</span></label>
+                            <input type="number" name="guests" class="form-input" required min="1"
+                                   value="{{ event.guests|default:50 }}" placeholder="Expected guests">
+                        </div>
+                        <div>
+                            <label class="form-label">Start Time</label>
+                            <input type="time" name="start_time" class="form-input"
+                                   value="{{ event.start_time|time:'H:i'|default:'09:00' }}">
+                        </div>
+                        <div>
+                            <label class="form-label">End Time</label>
+                            <input type="time" name="end_time" class="form-input"
+                                   value="{{ event.end_time|time:'H:i'|default:'22:00' }}">
+                        </div>
+                        <div style="grid-column:1/-1;">
+                            <label class="form-label">Venue / Hall</label>
+                            <input type="text" name="venue" class="form-input"
+                                   placeholder="e.g. Main Banquet Hall, Terrace, Garden">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Financial Details -->
+                <div style="margin-bottom:25px;">
+                    <h3 style="font-size:15px; font-weight:700; color:var(--primary-color);
+                                margin-bottom:16px; padding-bottom:10px; border-bottom:2px solid #fef5e7;">
+                        <i class="fas fa-rupee-sign"></i> Financial Details
+                    </h3>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                        <div>
+                            <label class="form-label">Total Event Cost <span style="color:red;">*</span></label>
+                            <input type="number" name="total_cost" id="total_cost" class="form-input"
+                                   required min="0" step="0.01"
+                                   value="{{ event.package_amount|default:'' }}"
+                                   placeholder="₹ 0.00" oninput="calcRemaining()">
+                        </div>
+                        <div>
+                            <label class="form-label">Advance Payment Received</label>
+                            <input type="number" name="advance_paid" id="advance_paid" class="form-input"
+                                   min="0" step="0.01"
+                                   value="{{ event.advance_paid|default:0 }}"
+                                   placeholder="₹ 0.00" oninput="calcRemaining()">
+                        </div>
+                        {% if not is_edit %}
+                        <div>
+                            <label class="form-label">Advance Payment Method</label>
+                            <select name="payment_method" class="form-input">
+                                <option value="cash">Cash</option>
+                                <option value="upi">UPI</option>
+                                <option value="card">Card</option>
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="cheque">Cheque</option>
+                            </select>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Remaining amount display -->
+                    <div style="margin-top:15px; background:linear-gradient(135deg,#fef5e7,#fdebd0);
+                                padding:15px 20px; border-radius:10px;
+                                display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-weight:600; color:var(--text-dark);">Remaining Amount:</span>
+                        <span id="remaining_display"
+                              style="font-size:22px; font-weight:700; color:#e74c3c;">₹0.00</span>
+                    </div>
+                </div>
+
+                <!-- Status (edit only) -->
+                {% if is_edit %}
+                <div style="margin-bottom:25px;">
+                    <label class="form-label">Event Status</label>
+                    <select name="status" class="form-input">
+                        {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if event.status == val %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                <!-- Notes -->
+                <div style="margin-bottom:25px;">
+                    <label class="form-label">Notes / Special Requirements</label>
+                    <textarea name="notes" class="form-input" rows="4"
+                              placeholder="Decoration preferences, menu requirements, special requests...">{{ event.requirements|default:'' }}</textarea>
+                </div>
+
+                <!-- Submit -->
+                <div style="display:flex; gap:12px;">
+                    <button type="submit" class="btn btn-primary"
+                            style="flex:1; padding:14px; font-size:16px; justify-content:center;">
+                        <i class="fas fa-save"></i>
+                        {% if is_edit %}Update Event{% else %}Create Event{% endif %}
+                    </button>
+                    <a href="{% url 'owner_dashboard:events' %}" class="btn btn-secondary"
+                       style="padding:14px 20px; text-decoration:none;">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                </div>
+
+            </div>
+
+            <!-- Sidebar guide -->
+            <div>
+                <div class="chart-container">
+                    <div class="chart-title"><i class="fas fa-info-circle"></i> Quick Guide</div>
+                    <div style="font-size:13px; line-height:1.9; color:#555; padding:5px 0;">
+                        <p style="margin-bottom:10px;">
+                            <i class="fas fa-check" style="color:var(--primary-color); margin-right:7px;"></i>
+                            Fill customer name & phone first.
+                        </p>
+                        <p style="margin-bottom:10px;">
+                            <i class="fas fa-check" style="color:var(--primary-color); margin-right:7px;"></i>
+                            Enter <strong>Total Event Cost</strong> as agreed with customer.
+                        </p>
+                        <p style="margin-bottom:10px;">
+                            <i class="fas fa-check" style="color:var(--primary-color); margin-right:7px;"></i>
+                            Enter advance paid — remaining auto-calculates.
+                        </p>
+                        <p style="margin-bottom:10px;">
+                            <i class="fas fa-check" style="color:var(--primary-color); margin-right:7px;"></i>
+                            After creating, add more payments & expenses from the event detail page.
+                        </p>
+                        <p>
+                            <i class="fas fa-check" style="color:var(--primary-color); margin-right:7px;"></i>
+                            Bills linked to this event are tracked automatically.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="chart-container" style="margin-top:20px;">
+                    <div class="chart-title"><i class="fas fa-tags"></i> Event Types</div>
+                    {% for val, label in event_types %}
+                    <div style="display:flex; align-items:center; gap:8px;
+                                padding:8px 0; border-bottom:1px solid #f0f0f0; font-size:13px;">
+                        <span style="width:8px; height:8px; background:var(--primary-color);
+                                     border-radius:50%; flex-shrink:0;"></span>
+                        <span style="font-weight:600;">{{ label }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<style>
+.form-label {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 6px;
+    color: var(--text-dark);
+}
+.form-input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 2px solid #e5e7eb;
+    border-radius: 9px;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border 0.25s;
+    background: white;
+    color: var(--text-dark);
+}
+.form-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(211,84,0,0.1);
+}
+textarea.form-input { resize: vertical; }
+
+@media (max-width: 768px) {
+    [style*="grid-template-columns: 2fr 1fr"] { grid-template-columns: 1fr !important; }
+    [style*="grid-template-columns: 1fr 1fr"]  { grid-template-columns: 1fr !important; }
+}
+</style>
+
+<script>
+function calcRemaining() {
+    const total   = parseFloat(document.getElementById('total_cost').value)   || 0;
+    const advance = parseFloat(document.getElementById('advance_paid').value) || 0;
+    const remaining = Math.max(0, total - advance);
+    const el = document.getElementById('remaining_display');
+    el.textContent   = '₹' + remaining.toFixed(2);
+    el.style.color   = remaining > 0 ? '#e74c3c' : '#27ae60';
+}
+document.addEventListener('DOMContentLoaded', calcRemaining);
+</script>
+{% endblock %}

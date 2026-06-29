@@ -12,24 +12,60 @@
         <div class="chart-container">
             <form id="purchaseForm" method="POST" enctype="multipart/form-data">
     {% csrf_token %}
-    
-    <!-- Vendor Information -->
+
+    <!-- Vendor Selection -->
     <div style="background: #f0f9ff; padding: 20px; border-radius: 10px; margin-bottom: 25px;">
         <h3 style="margin: 0 0 15px 0; color: var(--primary-color);">
             <i class="fas fa-truck"></i> Vendor Information
         </h3>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-            <div>
-                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
-                    Vendor Name *
-                </label>
-                <input type="text" name="vendor_name" id="vendor_name" class="form-input" required placeholder="Enter vendor name">
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:15px;">
+            <button type="button" class="vendor-method-btn active" data-method="existing" onclick="selectVendorMethod('existing')">
+                <i class="fas fa-list"></i> Choose Existing Vendor
+            </button>
+            <button type="button" class="vendor-method-btn" data-method="new" onclick="selectVendorMethod('new')">
+                <i class="fas fa-plus-circle"></i> Add New Vendor
+            </button>
+        </div>
+
+        <!-- Existing Vendor Dropdown -->
+        <div id="existingVendorSection">
+            <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                Select Vendor <span style="color: red;">*</span>
+            </label>
+            <select name="vendor_id" id="vendor_id" class="form-input">
+                <option value="">— Choose Vendor —</option>
+                {% for v in vendors %}
+                <option value="{{ v.id }}">
+                    {{ v.name }}{% if v.business_name %} ({{ v.business_name }}){% endif %} — {{ v.phone }}
+                </option>
+                {% endfor %}
+            </select>
+            {% if not vendors %}
+            <div style="font-size:12px; color:#e74c3c; margin-top:8px;">
+                No vendors saved yet. Click "Add New Vendor" above to create one.
             </div>
-            <div>
-                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
-                    Vendor Phone
-                </label>
-                <input type="tel" name="vendor_phone" id="vendor_phone" class="form-input" placeholder="Enter phone number">
+            {% endif %}
+        </div>
+
+        <!-- New Vendor Fields (hidden by default) -->
+        <div id="newVendorSection" style="display:none;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                        New Vendor Name <span style="color: red;">*</span>
+                    </label>
+                    <input type="text" name="new_vendor_name" id="new_vendor_name" class="form-input" placeholder="Enter vendor name">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                        Vendor Phone
+                    </label>
+                    <input type="tel" name="new_vendor_phone" id="new_vendor_phone" class="form-input" placeholder="Enter phone number">
+                </div>
+            </div>
+            <div style="font-size:12px; color:#666; margin-top:8px;">
+                <i class="fas fa-info-circle"></i> This vendor will be saved permanently and available for future purchases.
             </div>
         </div>
     </div>
@@ -50,7 +86,7 @@
         </div>
     </div>
 
-    <!-- NEW: Invoice Image Upload -->
+    <!-- Invoice Image Upload -->
     <div style="background: #fff3cd; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px dashed #ffc107;">
         <h3 style="margin: 0 0 15px 0; color: #856404;">
             <i class="fas fa-camera"></i> Upload Invoice/Bill Photo (Optional)
@@ -66,7 +102,7 @@
         </div>
     </div>
 
-    <!-- UPDATED: Make Items Optional -->
+    <!-- Entry Method -->
     <div style="background: #e7f3ff; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px solid #2196f3;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
             <h3 style="margin: 0; color: #1565c0;">
@@ -87,22 +123,21 @@
         </div>
     </div>
 
-    <!-- Items Entry Section (Default) -->
+    <!-- Items Entry Section -->
     <div id="itemsSection" style="display: block;">
         <div style="background: #f0fdf4; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px dashed #10b981;">
             <h3 style="margin: 0 0 15px 0; color: #065f46;">
                 <i class="fas fa-plus-circle"></i> Add Items
             </h3>
-            
-            <!-- Add from Inventory -->
+
             <div style="margin-bottom: 20px;">
                 <label style="display: block; font-weight: 600; margin-bottom: 8px;">Select from Inventory</label>
                 <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; align-items: end;">
                     <select id="inventorySelect" class="form-input">
                         <option value="">Choose existing item...</option>
                         {% for item in inventory_items %}
-                        <option value="{{ item.id }}" 
-                                data-name="{{ item.name }}" 
+                        <option value="{{ item.id }}"
+                                data-name="{{ item.name }}"
                                 data-unit="{{ item.unit }}"
                                 data-price="{{ item.unit_price }}">
                             {{ item.name }} ({{ item.unit }})
@@ -120,7 +155,6 @@
                 </div>
             </div>
 
-            <!-- OR Add Custom Item -->
             <div style="padding-top: 20px; border-top: 2px dashed #10b981;">
                 <label style="display: block; font-weight: 600; margin-bottom: 8px;">Or Add New Item</label>
                 <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto; gap: 10px; align-items: end;">
@@ -138,7 +172,6 @@
             </div>
         </div>
 
-        <!-- Selected Items -->
         <div style="margin-bottom: 25px;">
             <label style="display: block; font-weight: 600; margin-bottom: 10px;">
                 <i class="fas fa-list"></i> Purchase Items
@@ -149,7 +182,7 @@
         </div>
     </div>
 
-    <!-- Manual Total Section (Hidden by default) -->
+    <!-- Manual Total Section -->
     <div id="manualSection" style="display: none;">
         <div style="background: #fff9e6; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px solid #ffc107;">
             <h3 style="margin: 0 0 15px 0; color: #856404;">
@@ -291,6 +324,25 @@
     border-left: 4px solid var(--primary-color);
 }
 
+.vendor-method-btn {
+    padding: 14px;
+    border: 2px solid #e5e7eb;
+    background: white;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.25s;
+    font-weight: 600;
+    font-size: 13px;
+}
+.vendor-method-btn:hover {
+    border-color: #3b82f6;
+    background: #eff6ff;
+}
+.vendor-method-btn.active {
+    border-color: #3b82f6;
+    background: #3b82f6;
+    color: white;
+}
 
 .entry-method-btn {
     transition: all 0.3s;
@@ -305,11 +357,42 @@
     border: 2px solid #2196f3 !important;
     background: #e3f2fd !important;
 }
+
+@media (max-width: 768px) {
+    [style*="grid-template-columns: 2fr 1fr"] { grid-template-columns: 1fr !important; }
+    [style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
+    [style*="grid-template-columns: 1fr 1fr 1fr"] { grid-template-columns: 1fr !important; }
+    [style*="grid-template-columns: 2fr 1fr 1fr 1fr auto"] { grid-template-columns: 1fr !important; }
+    [style*="grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto"] { grid-template-columns: 1fr !important; }
+}
 </style>
 
 <script>
 let purchaseItems = [];
 let newItemCounter = 0;
+let currentEntryMethod = 'items';
+
+// ===== VENDOR METHOD TOGGLE =====
+function selectVendorMethod(method) {
+    document.querySelectorAll('.vendor-method-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.querySelector(`[data-method="${method}"]`).classList.add('active');
+
+    if (method === 'existing') {
+        document.getElementById('existingVendorSection').style.display = 'block';
+        document.getElementById('newVendorSection').style.display = 'none';
+        document.getElementById('vendor_id').setAttribute('required', 'required');
+        document.getElementById('new_vendor_name').removeAttribute('required');
+        document.getElementById('new_vendor_name').value = '';
+    } else {
+        document.getElementById('existingVendorSection').style.display = 'none';
+        document.getElementById('newVendorSection').style.display = 'block';
+        document.getElementById('vendor_id').removeAttribute('required');
+        document.getElementById('vendor_id').value = '';
+        document.getElementById('new_vendor_name').setAttribute('required', 'required');
+    }
+}
 
 // Auto-calculate for inventory items
 document.getElementById('invQuantity').addEventListener('input', calculateInvTotal);
@@ -321,7 +404,6 @@ function calculateInvTotal() {
     document.getElementById('invTotal').textContent = (qty * price).toFixed(2);
 }
 
-// Auto-calculate for new items
 document.getElementById('newQuantity').addEventListener('input', calculateNewTotal);
 document.getElementById('newUnitPrice').addEventListener('input', calculateNewTotal);
 
@@ -331,29 +413,28 @@ function calculateNewTotal() {
     document.getElementById('newTotal').textContent = (qty * price).toFixed(2);
 }
 
-// Add inventory item
 function addInventoryItem() {
     const select = document.getElementById('inventorySelect');
     const selectedOption = select.options[select.selectedIndex];
-    
+
     if (!select.value) {
         alert('Please select an item');
         return;
     }
-    
+
     const qty = parseFloat(document.getElementById('invQuantity').value);
     const price = parseFloat(document.getElementById('invUnitPrice').value);
-    
+
     if (!qty || qty <= 0) {
         alert('Please enter valid quantity');
         return;
     }
-    
+
     if (!price || price <= 0) {
         alert('Please enter valid price');
         return;
     }
-    
+
     purchaseItems.push({
         inventory_item_id: select.value,
         item_name: selectedOption.dataset.name,
@@ -362,40 +443,38 @@ function addInventoryItem() {
         unit_price: price,
         total: qty * price
     });
-    
-    // Clear inputs
+
     select.value = '';
     document.getElementById('invQuantity').value = '';
     document.getElementById('invUnitPrice').value = '';
     document.getElementById('invTotal').textContent = '0.00';
-    
+
     updatePurchaseItems();
 }
 
-// Add new item
 function addNewItem() {
     const name = document.getElementById('newItemName').value.trim();
     const unit = document.getElementById('newItemUnit').value.trim();
     const qty = parseFloat(document.getElementById('newQuantity').value);
     const price = parseFloat(document.getElementById('newUnitPrice').value);
-    
+
     if (!name) {
         alert('Please enter item name');
         return;
     }
-    
+
     if (!qty || qty <= 0) {
         alert('Please enter valid quantity');
         return;
     }
-    
+
     if (!price || price <= 0) {
         alert('Please enter valid price');
         return;
     }
-    
+
     newItemCounter++;
-    
+
     purchaseItems.push({
         inventory_item_id: 'new_' + newItemCounter,
         item_name: name,
@@ -405,27 +484,25 @@ function addNewItem() {
         total: qty * price,
         category: 'General'
     });
-    
-    // Clear inputs
+
     document.getElementById('newItemName').value = '';
     document.getElementById('newItemUnit').value = 'kg';
     document.getElementById('newQuantity').value = '';
     document.getElementById('newUnitPrice').value = '';
     document.getElementById('newTotal').textContent = '0.00';
-    
+
     updatePurchaseItems();
 }
 
-// Update purchase items display
 function updatePurchaseItems() {
     const container = document.getElementById('purchaseItems');
-    
+
     if (purchaseItems.length === 0) {
         container.innerHTML = '<p style="text-align: center; color: #999;">No items added yet</p>';
         updateTotals();
         return;
     }
-    
+
     let html = '';
     purchaseItems.forEach((item, index) => {
         html += `
@@ -439,47 +516,50 @@ function updatePurchaseItems() {
                 <div style="font-size: 18px; font-weight: 700; color: var(--primary-color); margin-right: 15px;">
                     ₹${item.total.toFixed(2)}
                 </div>
-                <button type="button" onclick="removeItem(${index})" 
+                <button type="button" onclick="removeItem(${index})"
                         style="background: none; border: none; color: var(--danger); cursor: pointer;">
                     <i class="fas fa-trash"></i>
                 </button>
             </div>
         `;
     });
-    
+
     container.innerHTML = html;
     document.getElementById('items').value = JSON.stringify(purchaseItems);
     updateTotals();
 }
 
-// Remove item
 function removeItem(index) {
     purchaseItems.splice(index, 1);
     updatePurchaseItems();
 }
 
-// Update totals
 function updateTotals() {
     let total = 0;
-    purchaseItems.forEach(item => {
-        total += item.total;
-    });
-    
+
+    if (currentEntryMethod === 'items') {
+        purchaseItems.forEach(item => {
+            total += item.total;
+        });
+    } else {
+        const manualAmount = parseFloat(document.getElementById('manual_total_amount').value) || 0;
+        total = manualAmount;
+    }
+
     document.getElementById('totalAmount').textContent = total.toFixed(2);
     document.getElementById('quickTotal').textContent = total.toFixed(2);
     document.getElementById('itemCount').textContent = purchaseItems.length;
-    
+
     calculateBalance();
 }
 
-// Toggle payment fields
 function togglePaymentFields() {
     const status = document.getElementById('payment_status').value;
     const amountPaidDiv = document.getElementById('amountPaidDiv');
     const paymentMethodDiv = document.getElementById('paymentMethodDiv');
     const amountPaid = document.getElementById('amount_paid');
     const paymentMethod = document.getElementById('payment_method');
-    
+
     if (status === 'pending') {
         amountPaidDiv.style.display = 'none';
         paymentMethodDiv.style.display = 'none';
@@ -490,17 +570,16 @@ function togglePaymentFields() {
         amountPaidDiv.style.display = 'block';
         paymentMethodDiv.style.display = 'block';
         paymentMethod.setAttribute('required', 'required');
-        
+
         if (status === 'paid') {
             const total = parseFloat(document.getElementById('totalAmount').textContent);
             amountPaid.value = total.toFixed(2);
         }
     }
-    
+
     calculateBalance();
 }
 
-// Calculate balance due
 function calculateBalance() {
     const total = parseFloat(document.getElementById('totalAmount').textContent) || 0;
     const paid = parseFloat(document.getElementById('amount_paid').value) || 0;
@@ -510,50 +589,69 @@ function calculateBalance() {
 
 document.getElementById('amount_paid').addEventListener('input', calculateBalance);
 
-// Clear form
 function clearForm() {
     if (confirm('Are you sure you want to clear all data?')) {
         purchaseItems = [];
         updatePurchaseItems();
         document.getElementById('purchaseForm').reset();
         document.getElementById('purchase_date').value = '{% now "Y-m-d" %}';
+        selectVendorMethod('existing');
+        selectEntryMethod('items');
     }
 }
 
-// Form validation
 document.getElementById('purchaseForm').addEventListener('submit', function(e) {
-    if (purchaseItems.length === 0) {
+    // Vendor validation
+    const vendorMethod = document.querySelector('.vendor-method-btn.active').dataset.method;
+    if (vendorMethod === 'existing' && !document.getElementById('vendor_id').value) {
         e.preventDefault();
-        alert('Please add at least one item!');
+        alert('Please select a vendor!');
         return;
     }
+    if (vendorMethod === 'new' && !document.getElementById('new_vendor_name').value.trim()) {
+        e.preventDefault();
+        alert('Please enter the new vendor name!');
+        return;
+    }
+
+    // Items validation
+    if (currentEntryMethod === 'items' && purchaseItems.length === 0) {
+        e.preventDefault();
+        alert('Please add at least one item or switch to manual entry!');
+        return;
+    }
+
+    if (currentEntryMethod === 'manual') {
+        const manualAmount = parseFloat(document.getElementById('manual_total_amount').value);
+        if (!manualAmount || manualAmount <= 0) {
+            e.preventDefault();
+            alert('Please enter a valid total amount!');
+            return;
+        }
+    }
 });
-
-
 
 function previewImage(input) {
     const preview = document.getElementById('imagePreview');
     const previewImg = document.getElementById('previewImg');
-    
+
     if (input.files && input.files[0]) {
         const reader = new FileReader();
-        
+
         reader.onload = function(e) {
             previewImg.src = e.target.result;
             preview.style.display = 'block';
         }
-        
+
         reader.readAsDataURL(input.files[0]);
     } else {
         preview.style.display = 'none';
     }
 }
 
-// NEW: Toggle between items and manual entry
 function selectEntryMethod(method) {
     currentEntryMethod = method;
-    
-    // Update button styles
+
     document.querySelectorAll('.entry-method-btn').forEach(btn => {
         if (btn.dataset.method === method) {
             btn.style.border = '2px solid #2196f3';
@@ -565,8 +663,7 @@ function selectEntryMethod(method) {
             btn.classList.remove('active');
         }
     });
-    
-    // Show/hide sections
+
     if (method === 'items') {
         document.getElementById('itemsSection').style.display = 'block';
         document.getElementById('manualSection').style.display = 'none';
@@ -576,52 +673,15 @@ function selectEntryMethod(method) {
         document.getElementById('manualSection').style.display = 'block';
         document.getElementById('manual_total_amount').setAttribute('required', 'required');
     }
-    
+
     updateTotals();
 }
 
-// Update the updateTotals function
-function updateTotals() {
-    let total = 0;
-    
-    if (currentEntryMethod === 'items') {
-        purchaseItems.forEach(item => {
-            total += item.total;
-        });
-    } else {
-        const manualAmount = parseFloat(document.getElementById('manual_total_amount').value) || 0;
-        total = manualAmount;
-    }
-    
-    document.getElementById('totalAmount').textContent = total.toFixed(2);
-    document.getElementById('quickTotal').textContent = total.toFixed(2);
-    document.getElementById('itemCount').textContent = purchaseItems.length;
-    
-    calculateBalance();
-}
-
-// Add event listener for manual amount
 document.getElementById('manual_total_amount').addEventListener('input', updateTotals);
 
-// Update form validation
-document.getElementById('purchaseForm').addEventListener('submit', function(e) {
-    if (currentEntryMethod === 'items' && purchaseItems.length === 0) {
-        e.preventDefault();
-        alert('Please add at least one item or switch to manual entry!');
-        return;
-    }
-    
-    if (currentEntryMethod === 'manual') {
-        const manualAmount = parseFloat(document.getElementById('manual_total_amount').value);
-        if (!manualAmount || manualAmount <= 0) {
-            e.preventDefault();
-            alert('Please enter a valid total amount!');
-            return;
-        }
-    }
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    selectVendorMethod('existing');
 });
-
-
-
 </script>
 {% endblock %}

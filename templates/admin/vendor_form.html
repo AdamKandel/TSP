@@ -1,0 +1,184 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block main_content %}
+<div>
+
+    <!-- Back -->
+    <div style="margin-bottom:20px;">
+        <a href="{% url 'owner_dashboard:vendor-list' %}" class="btn btn-secondary" style="text-decoration:none;">
+            <i class="fas fa-arrow-left"></i> Back to Vendors
+        </a>
+    </div>
+
+    <!-- Header -->
+    <h1 style="font-size:26px;font-weight:700;color:var(--text-dark);margin-bottom:30px;display:flex;align-items:center;gap:12px;">
+        <i class="fas fa-{% if vendor %}edit{% else %}plus{% endif %}" style="color:var(--primary-color);"></i>
+        {% if vendor %}Edit Vendor — {{ vendor.name }}{% else %}Add New Vendor{% endif %}
+    </h1>
+
+    <!-- Django Messages -->
+    {% if messages %}
+    {% for message in messages %}
+    <div style="padding:14px 20px; border-radius:10px; margin-bottom:20px; font-weight:600;
+                background:{% if message.tags == 'success' %}#d4edda; color:#155724;
+                {% elif message.tags == 'error' %}#f8d7da; color:#721c24;
+                {% else %}#d1ecf1; color:#0c5460;{% endif %}">
+        {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <form method="POST" action="{% url 'owner_dashboard:vendor-add' %}">
+        {% csrf_token %}
+        {% if vendor %}<input type="hidden" name="vendor_id_edit" value="{{ vendor.id }}">{% endif %}
+
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:25px;">
+
+            <!-- Main Form Card -->
+            <div class="chart-container">
+
+                <!-- Basic Info -->
+                <div style="margin-bottom:28px;">
+                    <h3 style="font-size:16px;font-weight:700;color:var(--primary-color);margin-bottom:18px;
+                               padding-bottom:10px;border-bottom:2px solid #fef5e7;display:flex;align-items:center;gap:8px;">
+                        <i class="fas fa-id-card"></i> Basic Information
+                    </h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                        <div>
+                            <label class="flabel">Vendor Name <span style="color:red;">*</span></label>
+                            <input type="text" name="name" class="finput" required
+                                   value="{{ vendor.name|default:'' }}" placeholder="Full vendor / contact name">
+                        </div>
+                        <div>
+                            <label class="flabel">Business / Shop Name</label>
+                            <input type="text" name="business_name" class="finput"
+                                   value="{{ vendor.business_name|default:'' }}" placeholder="Shop or company name">
+                        </div>
+                        <div>
+                            <label class="flabel">Phone Number 1 <span style="color:red;">*</span></label>
+                            <input type="tel" name="phone" class="finput" required
+                                   value="{{ vendor.phone|default:'' }}" placeholder="Primary phone">
+                        </div>
+                        <div>
+                            <label class="flabel">Phone Number 2</label>
+                            <input type="tel" name="phone2" class="finput"
+                                   value="{{ vendor.phone2|default:'' }}" placeholder="Optional second number">
+                        </div>
+                    </div>
+                    <div style="margin-top:16px;">
+                        <label class="flabel">Address / Location</label>
+                        <textarea name="address" class="finput" rows="3"
+                                  placeholder="Full address of vendor / shop">{{ vendor.address|default:'' }}</textarea>
+                    </div>
+                </div>
+
+                <!-- Financial / Legal Info -->
+                <div style="margin-bottom:28px;">
+                    <h3 style="font-size:16px;font-weight:700;color:var(--primary-color);margin-bottom:18px;
+                               padding-bottom:10px;border-bottom:2px solid #fef5e7;display:flex;align-items:center;gap:8px;">
+                        <i class="fas fa-university"></i> Financial & Legal Details
+                    </h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                        <div>
+                            <label class="flabel">PAN Number (Optional)</label>
+                            <input type="text" name="pan_number" class="finput" maxlength="20"
+                                   value="{{ vendor.pan_number|default:'' }}" placeholder="e.g. ABCDE1234F">
+                        </div>
+                        <div>
+                            <label class="flabel">Bank Account Number</label>
+                            <input type="text" name="bank_account" class="finput"
+                                   value="{{ vendor.bank_account|default:'' }}" placeholder="Account number">
+                        </div>
+                        <div style="grid-column:1/-1;">
+                            <label class="flabel">Bank Name</label>
+                            <input type="text" name="bank_name" class="finput"
+                                   value="{{ vendor.bank_name|default:'' }}" placeholder="e.g. NIC Asia, Nabil, Global IME">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div style="margin-bottom:25px;">
+                    <label class="flabel">Notes / Remarks</label>
+                    <textarea name="notes" class="finput" rows="3"
+                              placeholder="Any additional notes about this vendor">{{ vendor.notes|default:'' }}</textarea>
+                </div>
+
+                <!-- Buttons -->
+                <div style="display:flex;gap:12px;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;padding:14px;font-size:16px;">
+                        <i class="fas fa-save"></i> {% if vendor %}Update Vendor{% else %}Save Vendor{% endif %}
+                    </button>
+                    <a href="{% url 'owner_dashboard:vendor-list' %}" class="btn btn-secondary"
+                       style="padding:14px 20px;text-decoration:none;">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div>
+                <div class="chart-container" style="margin-bottom:20px;">
+                    <div class="chart-title"><i class="fas fa-info-circle"></i> Tips</div>
+                    <div style="padding:5px 0; font-size:13px; line-height:1.8; color:#555;">
+                        <p style="margin-bottom:10px;">
+                            <i class="fas fa-check" style="color:var(--primary-color);margin-right:6px;"></i>
+                            Name and Phone 1 are required.
+                        </p>
+                        <p style="margin-bottom:10px;">
+                            <i class="fas fa-check" style="color:var(--primary-color);margin-right:6px;"></i>
+                            Once saved, select this vendor in Purchase Entry or Payment Voucher automatically.
+                        </p>
+                        <p style="margin-bottom:10px;">
+                            <i class="fas fa-check" style="color:var(--primary-color);margin-right:6px;"></i>
+                            Bank account helps when paying via transfer.
+                        </p>
+                        <p>
+                            <i class="fas fa-check" style="color:var(--primary-color);margin-right:6px;"></i>
+                            View full transaction history on the Vendor Detail page.
+                        </p>
+                    </div>
+                </div>
+
+                {% if vendor %}
+                <div class="chart-container">
+                    <div class="chart-title"><i class="fas fa-history"></i> Summary</div>
+                    <div style="padding:10px 0;">
+                        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0;">
+                            <span style="color:#666;font-size:13px;">Total Purchases</span>
+                            <strong style="color:var(--primary-color);">₹{{ vendor.total_purchases|floatformat:0 }}</strong>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0;">
+                            <span style="color:#666;font-size:13px;">Total Paid</span>
+                            <strong style="color:#27ae60;">₹{{ vendor.total_paid|floatformat:0 }}</strong>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;padding:10px 0;">
+                            <span style="color:#666;font-size:13px;">Outstanding</span>
+                            <strong style="color:#e74c3c;">₹{{ vendor.outstanding_balance|floatformat:0 }}</strong>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<style>
+.flabel { display:block; font-weight:600; font-size:13px; margin-bottom:6px; color:var(--text-dark); }
+.finput {
+    width:100%; padding:11px 14px; border:2px solid #e5e7eb;
+    border-radius:9px; font-size:14px; transition:border 0.25s;
+    font-family:inherit; background:white; color:#2c3e50;
+}
+.finput:focus { outline:none; border-color:var(--primary-color); box-shadow:0 0 0 3px rgba(211,84,0,0.1); }
+textarea.finput { resize:vertical; }
+
+@media (max-width: 768px) {
+    [style*="grid-template-columns: 2fr 1fr"] { grid-template-columns: 1fr !important; }
+    [style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
+}
+</style>
+{% endblock %}

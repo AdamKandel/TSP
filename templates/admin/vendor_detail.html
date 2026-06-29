@@ -1,0 +1,234 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block main_content %}
+<div>
+
+    <!-- Back Button -->
+    <div style="margin-bottom:20px;">
+        <a href="{% url 'owner_dashboard:vendor-list' %}" class="btn btn-secondary" style="text-decoration:none;">
+            <i class="fas fa-arrow-left"></i> Back to Vendors
+        </a>
+    </div>
+
+    <!-- Vendor Header -->
+    <div class="chart-container" style="margin-bottom:25px;padding:30px;
+         background:linear-gradient(135deg,var(--primary-color),var(--secondary-color));">
+        <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:20px;">
+            <div style="display:flex;align-items:center;gap:20px;">
+                <div style="width:70px;height:70px;background:rgba(255,255,255,0.2);border-radius:18px;
+                            display:flex;align-items:center;justify-content:center;">
+                    <i class="fas fa-store" style="font-size:32px;color:white;"></i>
+                </div>
+                <div>
+                    <div style="font-size:26px;font-weight:700;color:white;">{{ vendor.name }}</div>
+                    {% if vendor.business_name %}
+                    <div style="color:rgba(255,255,255,0.85);font-size:15px;">{{ vendor.business_name }}</div>
+                    {% endif %}
+                    <div style="color:rgba(255,255,255,0.7);font-size:13px;margin-top:3px;">{{ vendor.vendor_id }}</div>
+                </div>
+            </div>
+            <a href="{% url 'owner_dashboard:vendor-add' %}?id={{ vendor.id }}"
+               style="padding:10px 20px;background:rgba(255,255,255,0.2);color:white;border-radius:8px;
+                      text-decoration:none;font-weight:600;border:2px solid rgba(255,255,255,0.4);">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:25px;">
+
+        <!-- Left: Transaction History -->
+        <div>
+            <!-- Financial Summary Cards -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:25px;">
+                <div style="background:white;padding:20px;border-radius:14px;box-shadow:0 4px 15px rgba(0,0,0,0.07);
+                            border-top:4px solid var(--primary-color);text-align:center;">
+                    <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;">Total Purchases</div>
+                    <div style="font-size:26px;font-weight:700;color:var(--primary-color);">₹{{ vendor.total_purchases|floatformat:0 }}</div>
+                </div>
+                <div style="background:white;padding:20px;border-radius:14px;box-shadow:0 4px 15px rgba(0,0,0,0.07);
+                            border-top:4px solid #27ae60;text-align:center;">
+                    <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;">Amount Paid</div>
+                    <div style="font-size:26px;font-weight:700;color:#27ae60;">₹{{ vendor.total_paid|floatformat:0 }}</div>
+                </div>
+                <div style="background:white;padding:20px;border-radius:14px;box-shadow:0 4px 15px rgba(0,0,0,0.07);
+                            border-top:4px solid #e74c3c;text-align:center;">
+                    <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;">Outstanding</div>
+                    <div style="font-size:26px;font-weight:700;color:#e74c3c;">₹{{ vendor.outstanding_balance|floatformat:0 }}</div>
+                </div>
+            </div>
+
+            <!-- Purchase History Table -->
+            <div class="chart-container" style="margin-bottom:25px;">
+                <div class="chart-title"><i class="fas fa-shopping-cart"></i> Purchase Entries</div>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%;border-collapse:collapse;">
+                        <thead style="background:var(--primary-color);color:white;">
+                            <tr>
+                                <th style="padding:12px;text-align:left;font-size:12px;text-transform:uppercase;">Purchase ID</th>
+                                <th style="padding:12px;text-align:left;font-size:12px;text-transform:uppercase;">Date</th>
+                                <th style="padding:12px;text-align:left;font-size:12px;text-transform:uppercase;">Invoice</th>
+                                <th style="padding:12px;text-align:right;font-size:12px;text-transform:uppercase;">Total</th>
+                                <th style="padding:12px;text-align:right;font-size:12px;text-transform:uppercase;">Paid</th>
+                                <th style="padding:12px;text-align:center;font-size:12px;text-transform:uppercase;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in purchases %}
+                            <tr style="border-bottom:1px solid #f0f0f0;">
+                                <td style="padding:12px;font-weight:600;font-size:13px;">{{ p.purchase_id }}</td>
+                                <td style="padding:12px;font-size:13px;">{{ p.purchase_date|date:"d M Y" }}</td>
+                                <td style="padding:12px;font-size:13px;color:#666;">{{ p.invoice_number|default:"-" }}</td>
+                                <td style="padding:12px;text-align:right;font-weight:700;color:var(--primary-color);">₹{{ p.total_amount|floatformat:0 }}</td>
+                                <td style="padding:12px;text-align:right;font-weight:600;color:#27ae60;">₹{{ p.amount_paid|floatformat:0 }}</td>
+                                <td style="padding:12px;text-align:center;">
+                                    <span class="badge badge-{% if p.payment_status == 'paid' %}success{% elif p.payment_status == 'partial' %}warning{% else %}danger{% endif %}">
+                                        {{ p.get_payment_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" style="padding:40px;text-align:center;color:#999;">
+                                    <i class="fas fa-inbox" style="font-size:32px;display:block;margin-bottom:10px;"></i>
+                                    No purchase records yet
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Direct Payment Vouchers -->
+            <div class="chart-container">
+                <div class="chart-title"><i class="fas fa-money-check-alt"></i> Direct Payments (via Payment Voucher)</div>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%;border-collapse:collapse;">
+                        <thead style="background:#2c3e50;color:white;">
+                            <tr>
+                                <th style="padding:12px;text-align:left;font-size:12px;text-transform:uppercase;">Voucher ID</th>
+                                <th style="padding:12px;text-align:left;font-size:12px;text-transform:uppercase;">Date</th>
+                                <th style="padding:12px;text-align:left;font-size:12px;text-transform:uppercase;">Description</th>
+                                <th style="padding:12px;text-align:right;font-size:12px;text-transform:uppercase;">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for txn in voucher_payments %}
+                            <tr style="border-bottom:1px solid #f0f0f0;">
+                                <td style="padding:12px;font-weight:600;font-size:13px;">{{ txn.transaction_id }}</td>
+                                <td style="padding:12px;font-size:13px;">{{ txn.date|date:"d M Y" }}</td>
+                                <td style="padding:12px;font-size:13px;color:#666;">{{ txn.description|truncatewords:8 }}</td>
+                                <td style="padding:12px;text-align:right;font-weight:700;color:#e74c3c;">₹{{ txn.amount|floatformat:0 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" style="padding:40px;text-align:center;color:#999;">
+                                    No direct payment vouchers recorded for this vendor
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Vendor Info -->
+        <div>
+            <div class="chart-container" style="margin-bottom:20px;">
+                <div class="chart-title"><i class="fas fa-address-card"></i> Contact Details</div>
+                <div style="padding:5px 0;">
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f0;">
+                        <div style="width:34px;height:34px;background:#fef5e7;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+                            <i class="fas fa-phone" style="color:var(--primary-color);font-size:14px;"></i>
+                        </div>
+                        <div>
+                            <div style="font-size:11px;color:#999;">Phone 1</div>
+                            <div style="font-weight:600;">{{ vendor.phone }}</div>
+                        </div>
+                    </div>
+                    {% if vendor.phone2 %}
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f0;">
+                        <div style="width:34px;height:34px;background:#fef5e7;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+                            <i class="fas fa-phone-alt" style="color:var(--primary-color);font-size:14px;"></i>
+                        </div>
+                        <div>
+                            <div style="font-size:11px;color:#999;">Phone 2</div>
+                            <div style="font-weight:600;">{{ vendor.phone2 }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if vendor.address %}
+                    <div style="display:flex;align-items:start;gap:10px;padding:10px 0;">
+                        <div style="width:34px;height:34px;background:#fef5e7;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <i class="fas fa-map-marker-alt" style="color:var(--primary-color);font-size:14px;"></i>
+                        </div>
+                        <div>
+                            <div style="font-size:11px;color:#999;">Address</div>
+                            <div style="font-size:13px;color:#555;line-height:1.5;">{{ vendor.address }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if vendor.pan_number or vendor.bank_account %}
+            <div class="chart-container" style="margin-bottom:20px;">
+                <div class="chart-title"><i class="fas fa-university"></i> Legal & Banking</div>
+                <div style="padding:5px 0;">
+                    {% if vendor.pan_number %}
+                    <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0;">
+                        <span style="color:#666;font-size:13px;">PAN Number</span>
+                        <strong>{{ vendor.pan_number }}</strong>
+                    </div>
+                    {% endif %}
+                    {% if vendor.bank_name %}
+                    <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0;">
+                        <span style="color:#666;font-size:13px;">Bank</span>
+                        <strong>{{ vendor.bank_name }}</strong>
+                    </div>
+                    {% endif %}
+                    {% if vendor.bank_account %}
+                    <div style="display:flex;justify-content:space-between;padding:10px 0;">
+                        <span style="color:#666;font-size:13px;">Account No.</span>
+                        <strong>{{ vendor.bank_account }}</strong>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if vendor.notes %}
+            <div class="chart-container" style="margin-bottom:20px;">
+                <div class="chart-title"><i class="fas fa-sticky-note"></i> Notes</div>
+                <p style="color:#555;font-size:13px;line-height:1.7;padding:5px 0;">{{ vendor.notes }}</p>
+            </div>
+            {% endif %}
+
+            <div class="chart-container">
+                <div class="chart-title"><i class="fas fa-bolt"></i> Quick Actions</div>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <a href="{% url 'owner_dashboard:purchase-entry' %}"
+                       class="btn btn-primary" style="text-decoration:none;text-align:center;">
+                        <i class="fas fa-shopping-cart"></i> New Purchase
+                    </a>
+                    <a href="{% url 'owner_dashboard:payment-voucher' %}"
+                       class="btn btn-secondary" style="text-decoration:none;text-align:center;">
+                        <i class="fas fa-money-check-alt"></i> Pay This Vendor
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<style>
+@media (max-width: 768px) {
+    [style*="grid-template-columns: 2fr 1fr"] { grid-template-columns: 1fr !important; }
+    [style*="grid-template-columns: repeat(3,1fr)"] { grid-template-columns: 1fr 1fr !important; }
+}
+</style>
+{% endblock %}

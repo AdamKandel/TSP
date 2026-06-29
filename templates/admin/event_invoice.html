@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice — {{ event.event_id }}</title>
+<style>
+@media print {
+    .no-print { display:none !important; }
+    body { margin:0; padding:0; background:white; }
+    .invoice-wrap { box-shadow:none !important; border-radius:0 !important; }
+    @page { margin:14mm; }
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+    font-family:'Segoe UI', Arial, sans-serif;
+    background:#f0f0f0;
+    padding:30px 18px;
+    color:#2c3e50;
+}
+
+.invoice-wrap {
+    max-width:800px;
+    margin:0 auto;
+    background:white;
+    border-radius:14px;
+    box-shadow:0 6px 30px rgba(0,0,0,0.12);
+    overflow:hidden;
+}
+
+/* HEADER */
+.inv-header {
+    background:linear-gradient(135deg, #d35400, #e67e22);
+    color:white;
+    padding:34px 38px;
+    display:flex;
+    justify-content:space-between;
+    align-items:start;
+    flex-wrap:wrap;
+    gap:20px;
+}
+.inv-rname { font-size:28px; font-weight:800; margin-bottom:6px; }
+.inv-rdet  { font-size:12px; opacity:0.9; line-height:1.7; }
+
+.inv-badge {
+    text-align:right;
+}
+.inv-title {
+    font-size:22px;
+    font-weight:800;
+    letter-spacing:2px;
+    margin-bottom:6px;
+}
+.inv-number {
+    font-size:13px;
+    background:rgba(255,255,255,0.2);
+    padding:5px 14px;
+    border-radius:20px;
+    display:inline-block;
+}
+
+/* BODY */
+.inv-body { padding:32px 38px; }
+
+.inv-info-grid {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:24px;
+    margin-bottom:28px;
+}
+.inv-info-box {
+    background:#fef5e7;
+    border-radius:10px;
+    padding:18px;
+    border:1px solid #f0d9b5;
+}
+.inv-info-label {
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:#a0712f;
+    font-weight:700;
+    margin-bottom:10px;
+}
+.inv-info-row {
+    display:flex;
+    justify-content:space-between;
+    padding:5px 0;
+    font-size:13px;
+}
+.inv-info-row span:first-child { color:#666; }
+.inv-info-row span:last-child  { font-weight:600; color:#2c3e50; text-align:right; }
+
+/* SECTION LABEL */
+.sec-label {
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+    color:#d35400;
+    margin-bottom:14px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+.sec-label::after { content:''; flex:1; height:1px; background:#f0d9b5; }
+
+/* ITEMS TABLE */
+.items-table {
+    width:100%;
+    border-collapse:collapse;
+    margin-bottom:26px;
+}
+.items-table thead tr { background:#2c3e50; color:white; }
+.items-table th {
+    padding:12px;
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+}
+.items-table th:first-child { border-radius:8px 0 0 0; text-align:left; }
+.items-table th:last-child  { border-radius:0 8px 0 0; }
+.items-table td {
+    padding:13px 12px;
+    border-bottom:1px solid #f5f5f5;
+    font-size:13px;
+}
+.items-table tbody tr:last-child td { border-bottom:none; }
+.items-table tbody tr:hover { background:#fef9f3; }
+.items-table .item-cat {
+    display:inline-block;
+    background:#fef5e7;
+    color:#a0712f;
+    font-size:10px;
+    font-weight:700;
+    padding:2px 8px;
+    border-radius:10px;
+    margin-bottom:3px;
+}
+.tr { text-align:right; }
+.tc { text-align:center; }
+
+/* TOTALS */
+.totals-wrap { display:flex; justify-content:flex-end; margin-bottom:30px; }
+.totals-box {
+    width:340px;
+    background:#fef5e7;
+    border-radius:10px;
+    overflow:hidden;
+    border:1px solid #f0d9b5;
+}
+.t-row {
+    display:flex;
+    justify-content:space-between;
+    padding:11px 18px;
+    font-size:13px;
+    border-bottom:1px solid #f0d9b5;
+}
+.t-row:last-child { border-bottom:none; }
+.t-row.grand {
+    background:linear-gradient(135deg, #d35400, #e67e22);
+    color:white;
+    font-size:17px;
+    font-weight:800;
+    padding:16px 18px;
+}
+.t-row .lbl { color:#666; font-weight:500; }
+.t-row .val { font-weight:700; }
+.t-row.grand .lbl, .t-row.grand .val { color:white; }
+.t-row.received .val { color:#27ae60; }
+.t-row.due .val { color:#e74c3c; }
+
+/* PAYMENT HISTORY MINI TABLE */
+.payment-mini {
+    width:100%;
+    border-collapse:collapse;
+    margin-bottom:26px;
+}
+.payment-mini th {
+    background:#f9fafb;
+    padding:10px 12px;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:#888;
+    text-align:left;
+    font-weight:700;
+}
+.payment-mini td {
+    padding:10px 12px;
+    font-size:12px;
+    border-bottom:1px solid #f5f5f5;
+}
+
+/* PAYMENT STATUS BANNER */
+.status-banner {
+    text-align:center;
+    padding:18px;
+    border-radius:12px;
+    margin-bottom:28px;
+    font-size:16px;
+    font-weight:700;
+}
+.status-banner.paid    { background:#d1fae5; color:#065f46; }
+.status-banner.partial { background:#fef3c7; color:#92400e; }
+.status-banner.unpaid  { background:#fee2e2; color:#991b1b; }
+
+/* FOOTER */
+.inv-footer {
+    text-align:center;
+    padding:26px 38px 32px;
+    border-top:2px dashed #e5e7eb;
+    background:#fafafa;
+}
+.inv-thanks { font-size:19px; font-weight:800; color:#d35400; margin-bottom:6px; }
+.inv-sub { font-size:12px; color:#888; line-height:1.7; }
+
+.signature-area {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:40px;
+    margin-top:50px;
+    padding-top:10px;
+}
+.sign-box { text-align:center; }
+.sign-line { border-top:2px solid #ccc; margin:50px 10px 8px; }
+.sign-label { font-size:12px; color:#888; font-weight:600; }
+
+/* PRINT BUTTONS */
+.print-btns {
+    max-width:800px;
+    margin:24px auto 0;
+    display:flex;
+    gap:12px;
+    justify-content:center;
+    flex-wrap:wrap;
+}
+.pbtn {
+    padding:13px 28px;
+    border:none;
+    border-radius:9px;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    transition:all 0.3s;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    text-decoration:none;
+}
+.pbtn-print { background:#d35400; color:white; }
+.pbtn-print:hover { background:#a04000; }
+.pbtn-back  { background:#2c3e50; color:white; }
+.pbtn-close { background:#6b7280; color:white; }
+
+@media (max-width:640px) {
+    .inv-header { padding:22px 20px; }
+    .inv-body { padding:22px 20px; }
+    .inv-info-grid { grid-template-columns:1fr; }
+    .totals-wrap { justify-content:stretch; }
+    .totals-box { width:100%; }
+    .signature-area { grid-template-columns:1fr; gap:10px; }
+    .print-btns { flex-direction:column; padding:0 15px; }
+    .pbtn { justify-content:center; }
+}
+</style>
+</head>
+<body>
+
+<div class="invoice-wrap">
+
+    <!-- HEADER -->
+    <div class="inv-header">
+        <div>
+            {% if restaurant and restaurant.logo %}
+            <img src="{{ restaurant.logo.url }}" alt="Logo" style="height:50px; margin-bottom:10px; border-radius:8px;"><br>
+            {% endif %}
+            <div class="inv-rname">{{ restaurant.name|default:"Event Center" }}</div>
+            <div class="inv-rdet">
+                {{ restaurant.address }}<br>
+                📞 {{ restaurant.phone }}{% if restaurant.email %} &nbsp;|&nbsp; ✉ {{ restaurant.email }}{% endif %}<br>
+                {% if restaurant.gst_number %}GST: {{ restaurant.gst_number }}{% endif %}
+            </div>
+        </div>
+        <div class="inv-badge">
+            <div class="inv-title">FINAL INVOICE</div>
+            <div class="inv-number">{{ event.event_id }}</div>
+        </div>
+    </div>
+
+    <div class="inv-body">
+
+        <!-- INFO GRID -->
+        <div class="inv-info-grid">
+            <div class="inv-info-box">
+                <div class="inv-info-label">Bill To</div>
+                <div class="inv-info-row"><span>Customer</span><span>{{ event.customer_name }}</span></div>
+                <div class="inv-info-row"><span>Phone</span><span>{{ event.customer_phone }}</span></div>
+                {% if event.customer_email %}
+                <div class="inv-info-row"><span>Email</span><span>{{ event.customer_email }}</span></div>
+                {% endif %}
+            </div>
+            <div class="inv-info-box">
+                <div class="inv-info-label">Event Details</div>
+                <div class="inv-info-row"><span>Event</span><span>{{ event.title }}</span></div>
+                <div class="inv-info-row"><span>Type</span><span>{{ event.get_event_type_display }}</span></div>
+                <div class="inv-info-row"><span>Date</span><span>{{ event.date|date:"d M Y" }}</span></div>
+                <div class="inv-info-row"><span>Guests</span><span>{{ event.guests }}</span></div>
+            </div>
+        </div>
+
+        <!-- PAYMENT STATUS BANNER -->
+        {% if balance_due <= 0 %}
+        <div class="status-banner paid">
+            <i class="fas fa-check-circle"></i> FULLY PAID — Thank you!
+        </div>
+        {% elif total_received > 0 %}
+        <div class="status-banner partial">
+            ⚠ PARTIALLY PAID — Balance of ₹{{ balance_due|floatformat:2 }} due
+        </div>
+        {% else %}
+        <div class="status-banner unpaid">
+            ⏳ PAYMENT PENDING — ₹{{ balance_due|floatformat:2 }} due
+        </div>
+        {% endif %}
+
+        <!-- ITEMS -->
+        <div class="sec-label">Items & Charges</div>
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th style="width:40px; text-align:center;">#</th>
+                    <th style="text-align:left;">Description</th>
+                    <th class="tr" style="width:70px;">Qty</th>
+                    <th style="width:80px;">Unit</th>
+                    <th class="tr" style="width:100px;">Rate</th>
+                    <th class="tr" style="width:120px;">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in line_items %}
+                <tr>
+                    <td class="tc" style="color:#999; font-size:12px;">{{ forloop.counter }}</td>
+                    <td>
+                        <span class="item-cat">{{ item.get_category_display }}</span><br>
+                        <span style="font-weight:600;">{{ item.description }}</span>
+                        {% if item.notes %}
+                        <div style="font-size:11px; color:#999; margin-top:2px;">{{ item.notes }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="tr" style="font-weight:600;">{{ item.quantity }}</td>
+                    <td style="color:#666; font-size:12px;">{{ item.unit }}</td>
+                    <td class="tr" style="color:#666;">₹{{ item.unit_price|floatformat:2 }}</td>
+                    <td class="tr" style="font-weight:700; color:#2c3e50;">₹{{ item.total|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align:center; color:#999; padding:30px;">
+                        No items have been added to this event yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- TOTALS -->
+        <div class="totals-wrap">
+            <div class="totals-box">
+                <div class="t-row">
+                    <span class="lbl">Items Total</span>
+                    <span class="val">₹{{ items_total|floatformat:2 }}</span>
+                </div>
+                <div class="t-row received">
+                    <span class="lbl">Amount Received</span>
+                    <span class="val">- ₹{{ total_received|floatformat:2 }}</span>
+                </div>
+                <div class="t-row grand">
+                    <span class="lbl">{% if balance_due > 0 %}BALANCE DUE{% else %}TOTAL PAID{% endif %}</span>
+                    <span class="val" style="font-size:19px;">
+                        ₹{% if balance_due > 0 %}{{ balance_due|floatformat:2 }}{% else %}{{ items_total|floatformat:2 }}{% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAYMENT HISTORY -->
+        {% if payments %}
+        <div class="sec-label">Payment History</div>
+        <table class="payment-mini">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Method</th>
+                    <th>Notes</th>
+                    <th style="text-align:right;">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td>{{ p.payment_date|date:"d M Y" }}</td>
+                    <td style="text-transform:capitalize;">{{ p.payment_method }}</td>
+                    <td style="color:#888;">{{ p.notes|default:"—" }}</td>
+                    <td style="text-align:right; font-weight:700; color:#27ae60;">₹{{ p.amount|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <!-- SIGNATURE -->
+        <div class="signature-area">
+            <div class="sign-box">
+                <div class="sign-line"></div>
+                <div class="sign-label">Customer Signature</div>
+            </div>
+            <div class="sign-box">
+                <div class="sign-line"></div>
+                <div class="sign-label">Authorized Signature</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div class="inv-footer">
+        <div class="inv-thanks">✦ Thank You for Choosing Us! ✦</div>
+        <div class="inv-sub">
+            We hope your event was a wonderful experience.<br>
+            <em style="font-size:11px; color:#bbb;">
+                This is a computer-generated invoice. For queries contact {{ restaurant.phone }}.
+            </em>
+        </div>
+    </div>
+
+</div>
+
+<!-- PRINT BUTTONS -->
+<div class="print-btns no-print">
+    <button onclick="window.print()" class="pbtn pbtn-print">
+        🖨 Print Invoice
+    </button>
+    <a href="{% url 'owner_dashboard:event-detail' event.id %}" class="pbtn pbtn-back">
+        📋 Back to Event
+    </a>
+    <button onclick="window.close()" class="pbtn pbtn-close">
+        ✕ Close
+    </button>
+</div>
+
+</body>
+</html>

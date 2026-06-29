@@ -90,6 +90,12 @@ class Transaction(models.Model):
     related_event = models.ForeignKey('Event', on_delete=models.SET_NULL, null=True, blank=True)
     related_purchase = models.ForeignKey('Purchase', on_delete=models.SET_NULL, null=True, blank=True)
     
+    vendor = models.ForeignKey(
+        'Vendor', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='transactions'
+    )
+
+
     receipt_image = models.ImageField(upload_to='receipts/', blank=True)
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -145,45 +151,108 @@ class InventoryItem(models.Model):
     def __str__(self):
         return f"{self.name} ({self.current_stock} {self.unit})"
 
-class Purchase(models.Model):
-    """Purchase Records"""
-    purchase_id = models.CharField(max_length=50, unique=True, editable=False)
-    vendor_name = models.CharField(max_length=200)
-    vendor_phone = models.CharField(max_length=20, blank=True)
-    invoice_number = models.CharField(max_length=100, blank=True)
-    purchase_date = models.DateField(default=timezone.now)
-    total_amount = models.DecimalField(max_digits=12, decimal_places=2)
-    payment_status = models.CharField(max_length=20, choices=[
-        ('paid', 'Paid'),
-        ('pending', 'Pending'),
-        ('partial', 'Partial')
-    ], default='pending')
-    amount_paid = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    notes = models.TextField(blank=True)
-    invoice_image = models.ImageField(upload_to='invoices/', blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    
+
+class Vendor(models.Model):
+    """
+    Vendor / Supplier profile.
+    Connected to Purchase Entry and Payment Voucher —
+    any money paid out to this vendor from either page
+    shows up in their transaction history.
+    """
+    vendor_id     = models.CharField(max_length=50, unique=True, editable=False)
+    name          = models.CharField(max_length=200, verbose_name="Vendor Name")
+    business_name = models.CharField(max_length=200, blank=True, verbose_name="Business / Shop Name")
+    phone         = models.CharField(max_length=20, verbose_name="Phone Number 1")
+    phone2        = models.CharField(max_length=20, blank=True, verbose_name="Phone Number 2")
+    pan_number    = models.CharField(max_length=20, blank=True, verbose_name="PAN Number")
+    bank_account  = models.CharField(max_length=50, blank=True, verbose_name="Bank Account Number")
+    bank_name     = models.CharField(max_length=100, blank=True, verbose_name="Bank Name")
+    address       = models.TextField(blank=True)
+    notes         = models.TextField(blank=True)
+    is_active     = models.BooleanField(default=True)
+    created_at    = models.DateTimeField(auto_now_add=True)
+ 
     def save(self, *args, **kwargs):
+        if not self.vendor_id:
+            last = Vendor.objects.filter(
+                vendor_id__startswith=f'VND-{timezone.now().year}'
+            ).order_by('-vendor_id').first()
+            new_num = (int(last.vendor_id.split('-')[-1]) + 1) if last else 1
+            self.vendor_id = f'VND-{timezone.now().year}-{new_num:04d}'
+        super().save(*args, **kwargs)
+ 
+    def total_purchases(self):
+        """Total value of all purchases from this vendor."""
+        return Purchase.objects.filter(vendor=self).aggregate(
+            t=Sum('total_amount'))['t'] or Decimal('0.00')
+ 
+    def total_paid(self):
+        """
+        Total amount actually paid to this vendor —
+        combines money paid during Purchase Entry AND
+        any standalone Payment Voucher payments (not
+        linked to a specific purchase, e.g. paying off
+        old dues or advance payments).
+        """
+        via_purchase = Purchase.objects.filter(vendor=self).aggregate(
+            t=Sum('amount_paid'))['t'] or Decimal('0.00')
+        via_voucher = Transaction.objects.filter(
+            vendor=self, transaction_type='expense', related_purchase__isnull=True
+        ).aggregate(t=Sum('amount'))['t'] or Decimal('0.00')
+        return via_purchase + via_voucher
+ 
+    def outstanding_balance(self):
+        """What you still owe this vendor."""
+        return self.total_purchases() - self.total_paid()
+ 
+    class Meta:
+        ordering = ['name']
+ 
+    def __str__(self):
+        return f"{self.name} ({self.phone})"
+ 
+ 
+
+class Purchase(models.Model):
+    purchase_id    = models.CharField(max_length=50, unique=True, editable=False)
+    vendor         = models.ForeignKey(
+        'Vendor', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='purchases'
+    )
+    vendor_name    = models.CharField(max_length=200)
+    vendor_phone   = models.CharField(max_length=20, blank=True)
+    invoice_number = models.CharField(max_length=100, blank=True)
+    purchase_date  = models.DateField(default=timezone.now)
+    total_amount   = models.DecimalField(max_digits=12, decimal_places=2)
+    payment_status = models.CharField(max_length=20, choices=[
+        ('paid', 'Paid'), ('pending', 'Pending'), ('partial', 'Partial'),
+    ], default='pending')
+    amount_paid    = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    notes          = models.TextField(blank=True)
+    invoice_image  = models.ImageField(upload_to='invoices/', blank=True)
+    related_event  = models.ForeignKey(
+        'Event', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='purchases'
+    )
+    created_at     = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        if self.vendor and not self.vendor_name:
+            self.vendor_name = self.vendor.name
         if not self.purchase_id:
-            last_purchase = Purchase.objects.filter(
+            last = Purchase.objects.filter(
                 purchase_id__startswith=f'PUR-{timezone.now().year}'
             ).order_by('-purchase_id').first()
-            
-            if last_purchase:
-                last_num = int(last_purchase.purchase_id.split('-')[-1])
-                new_num = last_num + 1
-            else:
-                new_num = 1
-            
+            new_num = (int(last.purchase_id.split('-')[-1]) + 1) if last else 1
             self.purchase_id = f'PUR-{timezone.now().year}-{new_num:04d}'
-        
         super().save(*args, **kwargs)
-    
+
     def balance_amount(self):
         return self.total_amount - self.amount_paid
-    
+
     def __str__(self):
         return f"{self.purchase_id} - {self.vendor_name}"
+
 
 class PurchaseItem(models.Model):
     """Individual items in a purchase"""
@@ -445,6 +514,81 @@ class EventExpense(models.Model):
     
     def __str__(self):
         return f"{self.event.event_id} - {self.description}"
+
+class EventLineItem(models.Model):
+    """
+    Individual chargeable items for an event.
+    e.g. Food Per Plate, Hall Charges, Decoration, DJ etc.
+    These form the basis of the final customer invoice.
+    """
+    CATEGORY_CHOICES = [
+        ('food',          'Food & Beverages'),
+        ('venue',         'Venue / Hall Charges'),
+        ('decoration',    'Decoration'),
+        ('entertainment', 'Entertainment / DJ'),
+        ('staff',         'Extra Staff'),
+        ('equipment',     'Equipment'),
+        ('other',         'Other'),
+    ]
+ 
+    event       = models.ForeignKey(
+        'Event', on_delete=models.CASCADE, related_name='line_items'
+    )
+    category    = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='other')
+    description = models.CharField(max_length=200)
+    quantity    = models.DecimalField(max_digits=10, decimal_places=2, default=1)
+    unit        = models.CharField(max_length=50, default='pcs',
+                                   help_text='e.g. plates, hours, days, persons')
+    unit_price  = models.DecimalField(max_digits=12, decimal_places=2)
+    total       = models.DecimalField(max_digits=12, decimal_places=2, editable=False)
+    notes       = models.CharField(max_length=300, blank=True)
+    created_at  = models.DateTimeField(auto_now_add=True)
+ 
+    def save(self, *args, **kwargs):
+        self.total = self.quantity * self.unit_price
+        super().save(*args, **kwargs)
+ 
+    def __str__(self):
+        return f"{self.event.event_id} — {self.description}"
+ 
+    class Meta:
+        ordering = ['category', 'created_at']
+ 
+
+class EventPayment(models.Model):
+    PAYMENT_METHODS = [
+        ('cash', 'Cash'), ('card', 'Card'), ('upi', 'UPI'),
+        ('bank_transfer', 'Bank Transfer'), ('cheque', 'Cheque'),
+    ]
+    event          = models.ForeignKey('Event', on_delete=models.CASCADE, related_name='payments')
+    amount         = models.DecimalField(max_digits=12, decimal_places=2)
+    payment_method = models.CharField(max_length=20, choices=PAYMENT_METHODS, default='cash')
+    payment_date   = models.DateField(default=timezone.now)
+    notes          = models.CharField(max_length=300, blank=True)
+    transaction    = models.ForeignKey(
+        'Transaction', on_delete=models.SET_NULL, null=True, blank=True
+    )
+    created_by     = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    created_at     = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if not self.transaction_id:
+            txn = Transaction.objects.create(
+                transaction_type='income',
+                amount=self.amount,
+                payment_method=self.payment_method,
+                description=f'Event Payment — {self.event.event_id}: {self.event.title}',
+                received_from=self.event.customer_name,
+                related_event=self.event,
+                created_by=self.created_by,
+            )
+            EventPayment.objects.filter(pk=self.pk).update(transaction=txn)
+
+    def __str__(self):
+        return f"{self.event.event_id} — Rs.{self.amount}"
+
+
 
 # ===================== ADDITIONAL MODELS =====================
 

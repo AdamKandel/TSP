@@ -402,3 +402,23 @@ class NotificationAdmin(admin.ModelAdmin):
     list_display = ['notification_type', 'title', 'is_read', 'created_at']
     list_filter = ['notification_type', 'is_read', 'created_at']
     readonly_fields = ['created_at']
+
+
+ 
+
+@admin.register(EventPayment)
+class EventPaymentAdmin(admin.ModelAdmin):
+    list_display  = ['event', 'amount', 'payment_method', 'payment_date', 'created_by']
+    list_filter   = ['payment_method', 'payment_date']
+    search_fields = ['event__title', 'event__customer_name']
+    date_hierarchy = 'payment_date'
+
+
+
+
+@admin.register(Vendor)
+class VendorAdmin(admin.ModelAdmin):
+        list_display  = ['vendor_id', 'name', 'business_name', 'phone', 'is_active']
+        search_fields = ['name', 'phone', 'phone2', 'business_name']
+        list_filter   = ['is_active']
+ 
